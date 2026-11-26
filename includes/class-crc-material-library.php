@@ -92,6 +92,7 @@ final class CRC_Material_Library {
 
     public function save( int $post_id, \WP_Post $post ): void {
         if ( self::CPT !== $post->post_type ) { return; }
+        if ( wp_is_post_revision( $post_id ) ) { return; }
         if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) { return; }
         if ( ! isset( $_POST['crc_material_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $_POST['crc_material_nonce'] ) ), 'crc_save_material' ) ) { return; }
         if ( ! current_user_can( 'edit_post', $post_id ) ) { return; }

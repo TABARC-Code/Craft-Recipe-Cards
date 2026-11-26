@@ -142,6 +142,7 @@ foreach ( $steps as $idx => $step ) {
 							$label = (string) ( $material['label'] ?? '' );
 							$code  = trim( (string) ( $material['code'] ?? '' ) );
 							$hex   = trim( (string) ( $material['hex'] ?? '' ) );
+							if ( ! preg_match( '/^#[0-9a-fA-F]{6}$/', $hex ) ) { $hex = ''; } // Belt and braces: only ever a plain hex colour goes into the style attribute.
 							$mix   = trim( (string) ( $material['mix'] ?? '' ) );
 							$notes = trim( (string) ( $material['notes'] ?? '' ) );
 							$spec  = trim( (string) ( $material['spec'] ?? '' ) );
@@ -158,7 +159,7 @@ foreach ( $steps as $idx => $step ) {
 								<div class="crc-material__main">
 									<div class="crc-material__name"><?php echo esc_html( $label !== '' ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?><?php if ( $code ) : ?><span class="crc-material__code"><?php echo esc_html( $code ); ?></span><?php endif; ?></div>
 									<?php if ( $amt_text || $spec ) : ?><div class="crc-material__amount"><?php echo esc_html( trim( $amt_text . ( $amt_text && $spec ? ' | ' : '' ) . $spec ) ); ?></div><?php endif; ?>
-									<?php if ( '' !== $buy ) : ?><a class="crc-material__buy" href="<?php echo esc_url( $buy ); ?>" target="_blank" rel="sponsored nofollow noopener"><?php esc_html_e( 'Where to buy', 'craft-recipe-cards' ); ?></a><?php $has_links = true; ?><?php endif; ?>
+									<?php if ( '' !== $buy ) : ?><a class="crc-material__buy" href="<?php echo esc_url( $buy, array( 'http', 'https' ) ); ?>" target="_blank" rel="sponsored nofollow noopener"><?php esc_html_e( 'Where to buy', 'craft-recipe-cards' ); ?></a><?php $has_links = true; ?><?php endif; ?>
 									<?php
 									$covered_by = '';
 									$res_id     = (int) ( $material['resolved_id'] ?? 0 );
