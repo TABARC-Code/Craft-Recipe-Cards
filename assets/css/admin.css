@@ -1,0 +1,32 @@
+.crc-box .crc-row { margin: 0 0 12px; }
+.crc-section { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e5e5e5; }
+.crc-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.crc-section-head__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.crc-filter { min-width: 220px; }
+.crc-repeater { margin-top: 10px; }
+.crc-item { background: #fff; border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 6px; }
+.crc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.crc-grid--meta { align-items: start; }
+.crc-wide { grid-column: span 4; }
+.crc-hex { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; }
+.crc-tools textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; }
+.crc-material-linker,
+.crc-step-materials { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.crc-step-materials { align-items: flex-start; flex-direction: column; }
+.crc-step-materials-select { min-width: 100%; min-height: 110px; }
+.crc-media { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.crc-media__preview { min-width: 90px; min-height: 90px; display: flex; align-items: center; justify-content: center; border: 1px dashed #c9c9c9; padding: 4px; background: #fafafa; }
+.crc-media__img { max-width: 90px; height: auto; display: block; }
+.crc-media__empty { color: #666; font-size: 12px; }
+@media (max-width: 900px) {
+  .crc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crc-wide { grid-column: span 2; }
+}
+.crc-link-panel { padding: 8px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+.crc-link-search { width: 100%; }
+.crc-link-results { margin: 6px 0 0; padding: 0; list-style: none; }
+.crc-link-results li { margin: 0; padding: 4px 0; border-top: 1px solid #eee; }
+
+/* Safety meta box */
+.crc-safety-edit fieldset { border: 0; margin: 0 0 12px; padding: 0; }
+.crc-safety-edit .crc-check { display: block; margin: 2px 0; }

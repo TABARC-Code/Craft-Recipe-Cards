@@ -1,0 +1,1 @@
+Craft Recipe Cards turns what you make into a proper recipe card: materials with amounts, scaling by yield, timings, cure and wait times, temperatures, tools, shop links, and a safety block. Built for process crafts like resin, etching, soap, and cooking, but it copes with yarn, sewing, ceramics, and paint too. Creates a draft safety page on activation. GPLv3.

@@ -1,0 +1,37 @@
+=== Craft Recipe Cards ===
+Contributors: tabarccode
+Tags: recipes, crafts, resin, cooking, how-to
+Requires at least: 6.0
+Tested up to: 6.7
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv3
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
+
+Show what you make. Craft recipe cards with amounts, scaling, timings, safety notes and shop links.
+
+== Description ==
+
+Recipe cards for makers. Cooking, resin, metal etching, soap and candles, ceramics, woodwork, polymer clay, beads, yarn, sewing, painting.
+
+* Materials and equipment with amounts and units
+* Scale the whole recipe by yield (ratios in parts or % stay fixed)
+* Steps with working time, wait or cure time, temperature, and tools
+* Per-material shop links, marked sponsored, with a disclosure
+* Safety block per project, plus a draft Craft Safety Information page created on activation
+* Shortcodes, blocks, print view, HowTo structured data
+* Material library, substitutes, and a personal stash and shopping list
+
+The safety block is a prompt, not a guarantee. Always follow the manufacturer's data sheet.
+
+== Installation ==
+
+1. Upload the `craft-recipe-cards` folder to `/wp-content/plugins/`.
+2. Activate it.
+3. Review and publish the draft Craft Safety Information page.
+4. Add recipes under Craft Recipes.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release. Forked from Miniature Paint Recipes and generalised for all crafts.
