@@ -4,7 +4,7 @@ namespace CraftRecipeCards;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
- * Which library materials a logged-in user owns, and which recipes they can material with them.
+ * Which library materials a logged-in user owns, and which recipes they can make with them.
  * Ownership is stored per user as a list of material library post IDs.
  */
 final class CRC_Collection {
@@ -109,6 +109,7 @@ final class CRC_Collection {
 		$pref    = CRC_Material_Library::get_preferred_brand_term_id( $user_id );
 		$eq      = new CRC_Equivalents();
 		$uses    = array(); // material ID => number of listed recipes that use it.
+		$restock = array(); // material ID => stock status, for owned materials that are low or empty.
 
 		foreach ( $recipe_ids as $recipe_id ) {
 			$post = get_post( $recipe_id );
@@ -124,7 +125,7 @@ final class CRC_Collection {
 		}
 
 		if ( empty( $uses ) ) {
-			return '<p class="crc-ready-note">' . esc_html__( 'Nothing to buy: you own every linked material in these recipes.', 'craft-recipe-cards' ) . '</p>';
+			return '<p class="crc-ready-note">' . esc_html__( 'Nothing to buy: you own every linked material in these recipes, and none are running low.', 'craft-recipe-cards' ) . '</p>';
 		}
 
 		arsort( $uses );
@@ -143,7 +144,7 @@ final class CRC_Collection {
 
 	public function ready_shortcode(): string {
 		if ( ! is_user_logged_in() ) {
-			return '<p class="crc-ready-note">' . esc_html__( 'Log in to see which recipes you can material with the materials you own.', 'craft-recipe-cards' ) . '</p>';
+			return '<p class="crc-ready-note">' . esc_html__( 'Log in to see which recipes you can make with the materials you own.', 'craft-recipe-cards' ) . '</p>';
 		}
 
 		$user_id = get_current_user_id();
@@ -189,7 +190,7 @@ final class CRC_Collection {
 			$ready = $row['have'] === $row['total'];
 			$out  .= '<li><a href="' . esc_url( get_permalink( $row['post'] ) ) . '">' . esc_html( get_the_title( $row['post'] ) ) . '</a> &mdash; ';
 			$out  .= $ready
-				? esc_html__( 'ready to material', 'craft-recipe-cards' )
+				? esc_html__( 'ready to make', 'craft-recipe-cards' )
 				: esc_html( sprintf( __( '%1$d of %2$d materials owned', 'craft-recipe-cards' ), $row['have'], $row['total'] ) );
 			$out  .= '</li>';
 		}

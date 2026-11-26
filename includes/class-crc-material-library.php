@@ -14,6 +14,8 @@ final class CRC_Material_Library {
 		add_action( 'add_meta_boxes', array( $this, 'meta_boxes' ) );
 		add_action( 'save_post', array( $this, 'save' ), 10, 2 );
 		add_action( 'init', array( $this, 'register_meta_rest' ) );
+		add_action( 'admin_menu', array( $this, 'admin_menu' ) );
+		add_action( 'admin_init', array( $this, 'maybe_export_csv' ) );
 
 		add_filter( 'manage_' . self::CPT . '_posts_columns', array( $this, 'columns' ) );
 		add_action( 'manage_' . self::CPT . '_posts_custom_column', array( $this, 'column_content' ), 10, 2 );
@@ -65,6 +67,7 @@ final class CRC_Material_Library {
 
 		$code = (string) get_post_meta( $post->ID, self::META_CODE, true );
 		$hex  = (string) get_post_meta( $post->ID, self::META_HEX, true );
+		$stock = CRC_Stock::normalise( get_post_meta( $post->ID, CRC_Stock::META, true ) );
 
 		$brand_terms = wp_get_post_terms( $post->ID, CRC_Taxonomies::TAX_BRAND, array( 'fields' => 'names' ) );
 		$range_terms = wp_get_post_terms( $post->ID, CRC_Taxonomies::TAX_RANGE, array( 'fields' => 'names' ) );
@@ -86,6 +89,16 @@ final class CRC_Material_Library {
 			</div>
 
 			<p class="description"><?php esc_html_e( 'Hex is a UI swatch hint, not colour science.', 'craft-recipe-cards' ); ?></p>
+
+			<p class="crc-row">
+				<label for="crc_material_stock"><strong><?php esc_html_e( 'Stock', 'craft-recipe-cards' ); ?></strong></label>
+				<select name="crc_material_stock" id="crc_material_stock">
+					<?php foreach ( CRC_Stock::statuses() as $key => $label ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $stock, $key ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<span class="description"><?php esc_html_e( 'Running low and empty materials go on the shopping list even if you own them.', 'craft-recipe-cards' ); ?></span>
+			</p>
 		</div>
 		<?php
 	}
@@ -103,6 +116,9 @@ final class CRC_Material_Library {
 
 		update_post_meta( $post_id, self::META_CODE, $code );
 		update_post_meta( $post_id, self::META_HEX, $hex );
+
+		$stock = isset( $_POST['crc_material_stock'] ) ? CRC_Stock::normalise( sanitize_text_field( wp_unslash( (string) $_POST['crc_material_stock'] ) ) ) : CRC_Stock::OK;
+		update_post_meta( $post_id, CRC_Stock::META, $stock );
 
 		$brand = isset( $_POST['crc_material_brand'] ) ? wp_unslash( (string) $_POST['crc_material_brand'] ) : '';
 		$range = isset( $_POST['crc_material_range'] ) ? wp_unslash( (string) $_POST['crc_material_range'] ) : '';
@@ -131,9 +147,14 @@ final class CRC_Material_Library {
 				return preg_match( '/^#[0-9a-fA-F]{6}$/', $value ) ? strtolower( $value ) : '';
 			},
 		) );
+		register_post_meta( self::CPT, CRC_Stock::META, array(
+			'single' => true, 'type' => 'string', 'show_in_rest' => true, 'auth_callback' => $auth,
+			'sanitize_callback' => static fn( $value ): string => CRC_Stock::normalise( $value ),
+		) );
 	}
 
 	public function columns( array $cols ): array {
+		$cols['crc_stock'] = __( 'Stock', 'craft-recipe-cards' );
 		$cols['crc_brand'] = __( 'Brand', 'craft-recipe-cards' );
 		$cols['crc_hex']   = __( 'Swatch', 'craft-recipe-cards' );
 		$cols['crc_code']  = __( 'Code', 'craft-recipe-cards' );
@@ -153,6 +174,10 @@ final class CRC_Material_Library {
 			} else {
 				echo '&ndash;';
 			}
+			return;
+		}
+		if ( 'crc_stock' === $col ) {
+			echo esc_html( CRC_Stock::label( (string) get_post_meta( $post_id, CRC_Stock::META, true ) ) );
 			return;
 		}
 		if ( 'crc_code' === $col ) {
@@ -194,10 +219,164 @@ final class CRC_Material_Library {
 				'range' => implode( ', ', (array) wp_get_post_terms( $p->ID, CRC_Taxonomies::TAX_RANGE, array( 'fields' => 'names' ) ) ),
 				'hex' => (string) get_post_meta( $p->ID, self::META_HEX, true ),
 				'code' => (string) get_post_meta( $p->ID, self::META_CODE, true ),
+				'stock' => CRC_Stock::normalise( get_post_meta( $p->ID, CRC_Stock::META, true ) ),
 			);
 		}
 
 		return new \WP_REST_Response( $out, 200 );
+	}
+
+	public function admin_menu(): void {
+		add_submenu_page(
+			'edit.php?post_type=' . CRC_CPT::CPT,
+			__( 'Material CSV', 'craft-recipe-cards' ),
+			__( 'Material CSV', 'craft-recipe-cards' ),
+			'manage_options',
+			'crc-materials-csv',
+			array( $this, 'render_csv_page' )
+		);
+	}
+
+	/**
+	 * Send the CSV before any admin output so the download headers still work.
+	 */
+	public function maybe_export_csv(): void {
+		if ( ! isset( $_POST['crc_action'] ) || 'export_materials_csv' !== sanitize_key( wp_unslash( (string) $_POST['crc_action'] ) ) ) { return; }
+		if ( ! current_user_can( 'manage_options' ) ) { return; }
+		check_admin_referer( 'crc_materials_csv', 'crc_materials_csv_nonce' );
+
+		$posts = get_posts( array(
+			'post_type'      => self::CPT,
+			'post_status'    => array( 'publish', 'draft', 'private' ),
+			'posts_per_page' => CRC_Stock::MAX_ROWS,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+		) );
+
+		$rows = array();
+		foreach ( $posts as $p ) {
+			$rows[] = array(
+				'title' => get_the_title( $p ),
+				'brand' => implode( ', ', (array) wp_get_post_terms( $p->ID, CRC_Taxonomies::TAX_BRAND, array( 'fields' => 'names' ) ) ),
+				'range' => implode( ', ', (array) wp_get_post_terms( $p->ID, CRC_Taxonomies::TAX_RANGE, array( 'fields' => 'names' ) ) ),
+				'code'  => (string) get_post_meta( $p->ID, self::META_CODE, true ),
+				'hex'   => (string) get_post_meta( $p->ID, self::META_HEX, true ),
+				'stock' => CRC_Stock::normalise( get_post_meta( $p->ID, CRC_Stock::META, true ) ),
+			);
+		}
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="crc-materials-' . gmdate( 'Y-m-d-His' ) . '.csv"' );
+		echo CRC_Stock::build_csv( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, not HTML.
+		exit;
+	}
+
+	/**
+	 * Create materials from pasted CSV. Matches an existing material on title, brand and code so a re-import updates rather than duplicates.
+	 *
+	 * @return array{created:int,updated:int}|\WP_Error
+	 */
+	private function import_csv( string $csv ) {
+		$rows = CRC_Stock::parse_csv( $csv );
+		if ( null === $rows ) {
+			return new \WP_Error( 'crc_csv_header', __( 'No header row found. The first line needs at least a "title" column.', 'craft-recipe-cards' ) );
+		}
+		if ( empty( $rows ) ) {
+			return new \WP_Error( 'crc_csv_empty', __( 'No rows with a title were found.', 'craft-recipe-cards' ) );
+		}
+
+		$created = 0;
+		$updated = 0;
+		foreach ( $rows as $row ) {
+			$title = sanitize_text_field( $row['title'] );
+			$code  = sanitize_text_field( $row['code'] ?? '' );
+			$hex   = (string) ( $row['hex'] ?? '' );
+			$hex   = preg_match( '/^#[0-9a-fA-F]{6}$/', $hex ) ? strtolower( $hex ) : '';
+			$brand = sanitize_text_field( $row['brand'] ?? '' );
+			$range = sanitize_text_field( $row['range'] ?? '' );
+
+			$existing = get_posts( array(
+				'post_type'      => self::CPT,
+				'post_status'    => array( 'publish', 'draft', 'private' ),
+				'title'          => $title,
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'meta_key'       => self::META_CODE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => $code, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			) );
+
+			if ( ! empty( $existing ) ) {
+				$post_id = (int) $existing[0];
+				++$updated;
+			} else {
+				$post_id = (int) wp_insert_post( array(
+					'post_type'   => self::CPT,
+					'post_status' => 'publish',
+					'post_title'  => $title,
+				) );
+				if ( $post_id <= 0 ) { continue; }
+				++$created;
+			}
+
+			update_post_meta( $post_id, self::META_CODE, $code );
+			update_post_meta( $post_id, self::META_HEX, $hex );
+			if ( array_key_exists( 'stock', $row ) ) {
+				update_post_meta( $post_id, CRC_Stock::META, CRC_Stock::normalise( $row['stock'] ) );
+			}
+			$this->set_terms_from_csv( $post_id, CRC_Taxonomies::TAX_BRAND, $brand );
+			$this->set_terms_from_csv( $post_id, CRC_Taxonomies::TAX_RANGE, $range );
+		}
+
+		return array( 'created' => $created, 'updated' => $updated );
+	}
+
+	public function render_csv_page(): void {
+		if ( ! current_user_can( 'manage_options' ) ) { return; }
+
+		$msg = '';
+		$err = '';
+		$action = isset( $_POST['crc_action'] ) ? sanitize_key( wp_unslash( (string) $_POST['crc_action'] ) ) : '';
+		if ( 'import_materials_csv' === $action && check_admin_referer( 'crc_materials_csv', 'crc_materials_csv_nonce' ) ) {
+			$csv    = isset( $_POST['crc_materials_csv'] ) ? wp_unslash( (string) $_POST['crc_materials_csv'] ) : '';
+			$result = $this->import_csv( $csv );
+			if ( is_wp_error( $result ) ) {
+				$err = $result->get_error_message();
+			} else {
+				/* translators: 1: number created, 2: number updated. */
+				$msg = sprintf( __( 'Done: %1$d created, %2$d updated.', 'craft-recipe-cards' ), $result['created'], $result['updated'] );
+			}
+		}
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'Material CSV', 'craft-recipe-cards' ); ?></h1>
+			<?php if ( $msg ) : ?><div class="notice notice-success"><p><?php echo esc_html( $msg ); ?></p></div><?php endif; ?>
+			<?php if ( $err ) : ?><div class="notice notice-error"><p><?php echo esc_html( $err ); ?></p></div><?php endif; ?>
+
+			<form method="post">
+				<?php wp_nonce_field( 'crc_materials_csv', 'crc_materials_csv_nonce' ); ?>
+				<p><?php esc_html_e( 'Export every library material as CSV: title, brand, range, code, hex and stock.', 'craft-recipe-cards' ); ?></p>
+				<button class="button button-primary" name="crc_action" value="export_materials_csv" type="submit"><?php esc_html_e( 'Export CSV', 'craft-recipe-cards' ); ?></button>
+			</form>
+
+			<form method="post">
+				<?php wp_nonce_field( 'crc_materials_csv', 'crc_materials_csv_nonce' ); ?>
+				<h2><?php esc_html_e( 'Import CSV', 'craft-recipe-cards' ); ?></h2>
+				<p>
+					<?php
+					printf(
+						/* translators: %d: maximum number of rows. */
+						esc_html__( 'Paste CSV with a header row. "title" is required; brand, range, code, hex and stock are optional. Stock is ok, low or empty. A row matching an existing title and code updates that material. Up to %d rows.', 'craft-recipe-cards' ),
+						(int) CRC_Stock::MAX_ROWS
+					);
+					?>
+				</p>
+				<label for="crc_materials_csv" class="screen-reader-text"><?php esc_html_e( 'CSV', 'craft-recipe-cards' ); ?></label>
+				<textarea id="crc_materials_csv" name="crc_materials_csv" rows="12" class="large-text code" placeholder="title,brand,range,code,hex,stock"></textarea>
+				<p><button class="button button-primary" name="crc_action" value="import_materials_csv" type="submit"><?php esc_html_e( 'Import', 'craft-recipe-cards' ); ?></button></p>
+			</form>
+		</div>
+		<?php
 	}
 
 	public static function get_preferred_brand_term_id( int $user_id ): int {

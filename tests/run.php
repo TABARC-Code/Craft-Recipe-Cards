@@ -5,11 +5,13 @@ require dirname( __DIR__ ) . '/includes/class-crc-crafts.php';
 require dirname( __DIR__ ) . '/includes/class-crc-safety.php';
 require dirname( __DIR__ ) . '/includes/class-crc-meta.php';
 require dirname( __DIR__ ) . '/includes/class-crc-listing.php';
+require dirname( __DIR__ ) . '/includes/class-crc-stock.php';
 
 use CraftRecipeCards\CRC_Crafts;
 use CraftRecipeCards\CRC_Safety;
 use CraftRecipeCards\CRC_Meta;
 use CraftRecipeCards\CRC_Listing;
+use CraftRecipeCards\CRC_Stock;
 
 $fails = 0; $count = 0;
 function check( $label, $actual, $expected ) {
@@ -105,6 +107,39 @@ check( 'list non-array atts', CRC_Listing::parse_args( 'oops' )['limit'], 12 );
 check( 'meta query empty for all', CRC_Listing::meta_query_for( '' ), array() );
 check( 'meta query single craft', CRC_Listing::meta_query_for( 'resin' ), array( array( 'key' => '_crc_craft_type', 'value' => 'resin' ) ) );
 check( 'meta query other matches missing key', CRC_Listing::meta_query_for( 'other' )['relation'], 'OR' );
+
+// CRC_Stock
+check( 'stock default ok', CRC_Stock::normalise( '' ), 'ok' );
+check( 'stock null ok', CRC_Stock::normalise( null ), 'ok' );
+check( 'stock typo stays ok', CRC_Stock::normalise( 'lwo' ), 'ok' );
+check( 'stock low', CRC_Stock::normalise( ' LOW ' ), 'low' );
+check( 'stock running low', CRC_Stock::normalise( 'Running-Low' ), 'low' );
+check( 'stock out of stock', CRC_Stock::normalise( 'out_of_stock' ), 'empty' );
+check( 'stock used up', CRC_Stock::normalise( 'used  up' ), 'empty' );
+check( 'stock needs restock low', CRC_Stock::needs_restock( 'low' ), true );
+check( 'stock needs restock ok', CRC_Stock::needs_restock( 'ok' ), false );
+check( 'stock label', CRC_Stock::label( 'empty' ), 'Empty' );
+check( 'csv guards formulas', CRC_Stock::csv_safe_cell( '=SUM(A1)' ), "'=SUM(A1)" );
+check( 'csv leaves normal cells', CRC_Stock::csv_safe_cell( 'Epoxy' ), 'Epoxy' );
+$csv = CRC_Stock::build_csv( array(
+	array( 'title' => 'Resin, "clear"', 'brand' => 'Pebeo', 'range' => '', 'code' => 'R1', 'hex' => '#aabbcc', 'stock' => 'low' ),
+	array( 'title' => '=cmd()', 'stock' => 'empty' ),
+) );
+$back = CRC_Stock::parse_csv( $csv );
+check( 'csv round trip count', count( $back ), 2 );
+check( 'csv round trip quotes and commas', $back[0]['title'], 'Resin, "clear"' );
+check( 'csv round trip stock', $back[0]['stock'], 'low' );
+check( 'csv round trip formula guard undone', $back[1]['title'], '=cmd()' );
+$p = CRC_Stock::parse_csv( "\xEF\xBB\xBFTitle,Stock,Mystery\r\nWax,low,x\r\n,low,y\r\nDye,\r\n" );
+check( 'csv bom and case-insensitive header', $p[0]['title'], 'Wax' );
+check( 'csv unknown column ignored', isset( $p[0]['mystery'] ), false );
+check( 'csv rows without title skipped', count( $p ), 2 );
+check( 'csv short row ok', $p[1]['stock'], '' );
+check( 'csv no title header', CRC_Stock::parse_csv( "name,stock\nWax,low\n" ), null );
+check( 'csv empty input', CRC_Stock::parse_csv( '' ), null );
+$big = "title\n" . str_repeat( "x\n", 2500 );
+check( 'csv row cap', count( CRC_Stock::parse_csv( $big ) ), 1000 );
+check( 'csv multiline quoted cell', CRC_Stock::parse_csv( "title,code\n\"a\nb\",c\n" )[0]['title'], "a\nb" );
 
 echo "$count checks, $fails failed\n";
 exit( $fails ? 1 : 0 );

@@ -8,7 +8,7 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - [x] Make normalise_unit accept common spellings (grams, millilitres, tablespoon and so on)
 - [x] Manual WordPress Coding Standards review of the new classes
 - [x] Shortcode and block for listing recipes by craft type (archive-style grid), with escaping
-- [ ] Optional stock status (ok, low, empty) for library materials with CSV import/export and a shopping list that includes low and empty
+- [x] Optional stock status (ok, low, empty) for library materials with CSV import/export and a shopping list that includes low and empty
 - [ ] Accessibility pass on card, calculator and safety block (labels, contrast, keyboard)
 - [ ] Improve README and docs in Matt's voice
 - [ ] Write docs/TESTING.md, a manual test checklist for a real WordPress install
@@ -34,3 +34,6 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - Still open from the review: array double-arrow alignment and inline docblocks are inconsistent in places, and the JSON-LD step fallback "Step %d" in class-crc-schema.php isn't translatable (arguably right for structured data, but it's a decision). Not run through real phpcs, so expect it to find more.
 
 - Recipe list (1.1.0): `[craft_recipe_list]` and the Craft Recipe List block share `CRC_Listing`. Arguments are clamped and whitelisted in `parse_args()` (tested). Unknown craft keys list nothing rather than everything. Only published recipes are listed, so drafts never leak. Not tried on a real WordPress install: the WP_Query meta query and the block editor UI are untested. The `other` type matches recipes with no stored type as well. No pagination yet. Craft type keys in the shortcode are the internal keys (`resin`, `soap_candles`, `polymer_clay`), which the docs don't list yet.
+
+- Stock status (1.2.0): `CRC_Stock` holds the normalising and CSV code and is tested (`tests/run.php`). Stock is per library material, site-wide, not per user, so it suits a single crafter's library; on a multi-user site everyone shares one shelf. A typo in the stock column quietly becomes "ok" rather than an error. CSV import matches existing materials on title plus code, so a material that never had a code saved may be duplicated on first import. The `[craft_shopping_list]` shortcode uses stock; the in-card shopping list (card.php, JS) doesn't, because it only knows what's owned. Import is a pasted textarea capped at 1000 rows, not a file upload, to match the JSON import. Admin pages and the shortcode are untested on a real WordPress install.
+- Found a find-and-replace casualty: "ready to material" and "can material with" in the collection class were leftovers from "paint". Fixed in 1.2.0. Worth grepping for other odd "material" phrasing in translatable strings.
