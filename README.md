@@ -52,3 +52,7 @@ I am not a chemist, a solicitor, or your mother. The safety block is a prompt to
 GPLv3. See `LICENSE`.
 
 Author: TABARC-Code
+
+## Running the tests
+
+No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/scaling.test.js`. They use cut-down stubs, so they catch daft mistakes, not everything.

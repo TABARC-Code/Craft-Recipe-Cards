@@ -1,0 +1,67 @@
+<?php
+// Run: php tests/run.php
+require __DIR__ . '/stubs.php';
+require dirname( __DIR__ ) . '/includes/class-crc-crafts.php';
+require dirname( __DIR__ ) . '/includes/class-crc-safety.php';
+require dirname( __DIR__ ) . '/includes/class-crc-meta.php';
+
+use CraftRecipeCards\CRC_Crafts;
+use CraftRecipeCards\CRC_Safety;
+use CraftRecipeCards\CRC_Meta;
+
+$fails = 0; $count = 0;
+function check( $label, $actual, $expected ) {
+	global $fails, $count; $count++;
+	if ( $actual !== $expected ) { $fails++; echo "FAIL: $label\n  got:      " . var_export( $actual, true ) . "\n  expected: " . var_export( $expected, true ) . "\n"; }
+}
+
+// CRC_Crafts
+check( 'type fallback', CRC_Crafts::normalise_type( 'nonsense' ), 'other' );
+check( 'type ok', CRC_Crafts::normalise_type( 'RESIN' ), 'resin' );
+check( 'type safety flag', CRC_Crafts::type( 'resin' )['safety'], true );
+check( 'unit ok', CRC_Crafts::normalise_unit( 'ml' ), 'ml' );
+check( 'unit unknown falls to pcs', CRC_Crafts::normalise_unit( 'furlongs' ), 'pcs' );
+check( 'unit label', CRC_Crafts::unit_label( 'fl_oz' ), 'fl oz' );
+check( 'parts do not scale', CRC_Crafts::unit_scales( 'parts' ), false );
+check( 'percent does not scale', CRC_Crafts::unit_scales( 'percent' ), false );
+check( 'g scales', CRC_Crafts::unit_scales( 'g' ), true );
+check( 'unknown unit scales by default', CRC_Crafts::unit_scales( 'zzz' ), true );
+
+// CRC_Safety::sanitize
+$s = CRC_Safety::sanitize( null );
+check( 'safety null input', CRC_Safety::is_empty( $s ), true );
+$s = CRC_Safety::sanitize( array( 'ppe' => array( 'gloves', 'gloves', 'bogus' ), 'ventilation' => 'nope', 'flags' => 'notanarray', 'notes' => '<b>Hi</b>' ) );
+check( 'safety dedupes ppe', count( $s['ppe'] ), count( array_unique( $s['ppe'] ) ) );
+check( 'safety bad ventilation cleared', $s['ventilation'], '' );
+check( 'safety notes stripped', $s['notes'], 'Hi' );
+$s = CRC_Safety::sanitize( array( 'notes' => str_repeat( 'a', 5000 ) ) );
+check( 'safety notes capped', strlen( $s['notes'] ), 1500 );
+
+// CRC_Meta::sanitize_repeater_array
+$m = new CRC_Meta();
+$rows = $m->sanitize_repeater_array( array(
+	array( 'name' => 'Epoxy', 'url' => 'javascript:alert(1)', 'calc_amount' => '1,5', 'calc_unit' => 'ml', 'hex' => '#ABCDEF' ),
+	array( 'name' => 'Bad', 'calc_amount' => '-3', 'hex' => 'red', 'url' => 'https://example.com/x', 'kind' => 'weird' ),
+	'not an array',
+	array(),
+), 'material' );
+check( 'materials kept', count( $rows ), 2 );
+check( 'js url rejected', $rows[0]['url'], '' );
+check( 'decimal comma', $rows[0]['calc_amount'], '1.5' );
+check( 'hex lowercased', $rows[0]['hex'], '#abcdef' );
+check( 'negative amount rejected', $rows[1]['calc_amount'], '' );
+check( 'bad hex rejected', $rows[1]['hex'], '' );
+check( 'https url kept', $rows[1]['url'], 'https://example.com/x' );
+check( 'kind fallback', $rows[1]['kind'], 'material' );
+
+$steps = $m->sanitize_repeater_array( array(
+	array( 'title' => 'Mix', 'materials_used' => array( 'a', 'zzz' ) ),
+	array( 'title' => 'Pour', 'materials_used_json' => '["a"]' ),
+	array( 'title' => '', 'body' => '' ),
+), 'step', array( 'a' ) );
+check( 'steps kept', count( $steps ), 2 );
+check( 'unknown material ids dropped', $steps[0]['materials_used'], array( 'a' ) );
+check( 'json material ids', $steps[1]['materials_used'], array( 'a' ) );
+
+echo "$count checks, $fails failed\n";
+exit( $fails ? 1 : 0 );
