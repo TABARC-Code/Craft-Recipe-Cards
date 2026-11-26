@@ -33,6 +33,46 @@ Copy the `craft-recipe-cards` folder into `wp-content/plugins/`, activate it, th
 | `[craft_recipe_link id="123"]` | Compact card that links through, for blog posts |
 | `[craft_recipe_list craft="resin"]` | Grid of recipes. Optional: `craft` (a craft type key, or `all`), `limit` (1 to 48, default 12), `columns` (1 to 4), `orderby` (`date`, `title`, `modified`), `order` (`ASC` or `DESC`), `image` (`0` hides images). Published recipes only. |
 | `[craft_safety]` | A link to the safety page. It does not paste the page text in. |
+| `[craft_recipe_submit]` | The public submission form. Submissions land as pending, so nothing appears until you approve it. |
+| `[craft_recipes_ready]` | Logged-in readers only: recipes they can make from the materials they've marked as owned. |
+| `[craft_shopping_list ids="12,34"]` | Logged-in readers only: what's missing for those recipes (up to 20). Materials marked low or empty count as missing, even if the reader owns them. |
+
+The blocks are the same three recipe views: Craft Recipe, Craft Recipe Link and Craft Recipe List.
+
+### Craft type keys
+
+The `craft` argument on `[craft_recipe_list]` takes the key, not the label. Unknown keys list nothing, which is deliberate: the alternative is showing everything and wondering why.
+
+| Key | Label |
+|---|---|
+| `cooking` | Cooking and baking |
+| `resin` | Resin and casting |
+| `etching` | Metal etching and engraving |
+| `soap_candles` | Soap and candle making |
+| `ceramics` | Clay, ceramics and glazes |
+| `woodwork` | Woodwork and leather |
+| `polymer_clay` | Polymer clay |
+| `jewellery` | Beads and jewellery |
+| `yarn` | Crochet and knitting |
+| `sewing` | Sewing and textiles |
+| `painting` | Painting and miniatures |
+| `other` | Other craft (also catches recipes with no type saved) |
+
+Developers can add or change types with the `crc_craft_types` filter.
+
+## Stock and the shopping list
+
+Library materials can carry a stock status: in stock, running low, or empty. Under **Craft Recipes → Material CSV** you can export the library, edit it in a spreadsheet, and paste it back. The header row needs `title`; `brand`, `range`, `code`, `hex` and `stock` are optional, and `stock` is `ok`, `low` or `empty`. A row matching an existing title and code updates that material, and imports stop at 1000 rows.
+
+The same page has a stock mode setting. **Shared** (the default) means one shelf for the whole site, which suits a single maker. **Per user** means each person sets their own stock on their profile page. Switching between them doesn't copy anything across, so pick one before you start filling it in.
+
+## Hooks
+
+- `crc_affiliate_disclosure` — change the disclosure wording.
+- `crc_craft_types` — add or alter craft types.
+- `crc_template_path` — point a template somewhere else.
+- `crc_safety_boilerplate_sections` — edit the default safety page sections.
+- `crc_init` — runs once the plugin has loaded.
 
 ## Templates
 
@@ -47,6 +87,12 @@ I am not a chemist, a solicitor, or your mother. The safety block is a prompt to
 - Unit conversion between systems is not done. Amounts scale, they do not convert.
 - Amounts are stored per recipe yield. If you change the yield later, check the amounts too.
 - Not tested on multisite.
+- Scaling takes whole numbers only (1 to 100000), so you can't ask for 2.5 servings.
+- Units that aren't recognised quietly become `pcs`. Common spellings like grams and tablespoon are understood, but the list is mine and isn't exhaustive.
+- The submission form uses a nonce. On a site with aggressive page caching the nonce can go stale, so exclude the form's page from the cache.
+- The submission rate limit (five an hour) goes by the visitor's address. Behind a proxy that doesn't pass the real address, everyone shares one limit.
+- `[craft_recipe_list]` has no pagination yet. It shows up to 48.
+- Everything so far has been checked with cut-down stubs and by reading the code, not on a live WordPress install. `docs/SECURITY.md` has the details, and `docs/TESTING.md` will have the manual checklist.
 
 ## Licence
 
