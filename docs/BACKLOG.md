@@ -4,7 +4,7 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 
 - [x] PHP stub harness and smoke tests (`tests/run.php`, `tests/scaling.test.js`)
 - [x] Review templates/link-card.php, class-crc-block.php and block JS for leftover paint or miniature wording and for the new fields (craft label, yield, wait time)
-- [ ] Security pass: nonces, capability checks, escaping on every output, REST permission callbacks, affiliate link URL handling
+- [x] Security pass: nonces, capability checks, escaping on every output, REST permission callbacks, affiliate link URL handling
 - [ ] Make normalise_unit accept common spellings (grams, millilitres, tablespoon and so on)
 - [ ] Manual WordPress Coding Standards review of the new classes
 - [ ] Shortcode and block for listing recipes by craft type (archive-style grid), with escaping
@@ -22,3 +22,8 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - `normalise_unit` silently turns anything unrecognised into `pcs`, so "grams" becomes "pcs". Covered by the normalise_unit item.
 - The scaling code lives inline in templates/card.php. The test extracts it from there, which is fragile if the markup around it moves. Moving it into assets/js would be tidier.
 - The harness stubs are approximations of WordPress functions, not the real thing. They don't replace testing on a real install.
+
+- Security pass (1.0.2): nonces, capability checks and REST permission callbacks were already in place. Fixed: recipe, step, craft and library meta had no sanitize callback for REST writes, so a contributor could store unsanitised values; output was escaped anyway, so this was defence in depth. Added input caps to the public submission form and a 500-item cap on JSON import. Affiliate links are http/https only on save, escaped with esc_url on output, and carry `rel="sponsored nofollow noopener"`.
+- The public submission form relies on a nonce, which breaks on aggressively page-cached sites (the nonce goes stale). Worth a line in the docs. The rate limit keys on REMOTE_ADDR, so sites behind a proxy that doesn't pass the real address will share one limit of five an hour.
+- Block editor / REST: the `/materials` search is limited to users who can edit posts. Intentional, but not tested on a real install.
+- Not checked on a real WordPress install; stubs only.

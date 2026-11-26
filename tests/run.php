@@ -63,5 +63,19 @@ check( 'steps kept', count( $steps ), 2 );
 check( 'unknown material ids dropped', $steps[0]['materials_used'], array( 'a' ) );
 check( 'json material ids', $steps[1]['materials_used'], array( 'a' ) );
 
+// REST meta sanitisers (writes that skip the metabox)
+check( 'rest craft normalised', $m->rest_sanitize_craft( 'RESIN' ), 'resin' );
+check( 'rest craft junk', $m->rest_sanitize_craft( '<script>' ), 'other' );
+check( 'rest batch floor', $m->rest_sanitize_batch( -4 ), 4 );
+check( 'rest batch zero', $m->rest_sanitize_batch( 0 ), 1 );
+check( 'rest materials not array', $m->rest_sanitize_materials( 'x' ), array() );
+$rm = $m->rest_sanitize_materials( array( array( 'name' => '<b>Wax</b>', 'url' => 'javascript:alert(1)' ) ) );
+check( 'rest materials stripped', $rm[0]['name'], 'Wax' );
+check( 'rest materials js url', $rm[0]['url'], '' );
+$rs = $m->rest_sanitize_steps( array( array( 'title' => 'Melt', 'body' => '<i>hot</i>', 'materials_used' => array( 'a', '<x>' ) ) ) );
+check( 'rest steps stripped', $rs[0]['body'], 'hot' );
+check( 'rest steps empty id dropped', $rs[0]['materials_used'], array( 'a' ) );
+check( 'rest steps not array', $m->rest_sanitize_steps( null ), array() );
+
 echo "$count checks, $fails failed\n";
 exit( $fails ? 1 : 0 );

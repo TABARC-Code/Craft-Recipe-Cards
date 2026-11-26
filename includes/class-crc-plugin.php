@@ -396,6 +396,8 @@ final class CRC_Plugin {
 		if ( ! is_array( $data ) ) {
 			return new \WP_Error( 'crc_import_invalid', __( 'Invalid JSON.', 'craft-recipe-cards' ) );
 		}
+		// Same ceiling as the export, so one paste can't create thousands of posts.
+		$data = array_slice( array_values( $data ), 0, 500 );
 
 		$meta  = new CRC_Meta();
 		$count = 0;

@@ -196,6 +196,7 @@ final class CRC_Renderer {
 
 	private function handle_submission() {
 		$title = isset( $_POST['crc_submit_title'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['crc_submit_title'] ) ) : '';
+		$title = function_exists( 'mb_substr' ) ? mb_substr( $title, 0, 200 ) : substr( $title, 0, 200 );
 		if ( '' === $title ) { return new \WP_Error( 'crc_submit_title', __( 'Title is required.', 'craft-recipe-cards' ) ); }
 
 		// Public form: allow a handful of submissions per address per hour.
@@ -215,8 +216,9 @@ final class CRC_Renderer {
 		if ( is_wp_error( $post_id ) ) { return $post_id; }
 		$subject = isset( $_POST['crc_submit_subject'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['crc_submit_subject'] ) ) : '';
 		$size = isset( $_POST['crc_submit_size'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['crc_submit_size'] ) ) : '';
-		$materials_text = isset( $_POST['crc_submit_materials'] ) ? (string) wp_unslash( $_POST['crc_submit_materials'] ) : '';
-		$steps_text = isset( $_POST['crc_submit_steps'] ) ? (string) wp_unslash( $_POST['crc_submit_steps'] ) : '';
+		// Public form, so cap the raw text before parsing it. Row limits below are applied after parsing.
+		$materials_text = isset( $_POST['crc_submit_materials'] ) ? substr( (string) wp_unslash( $_POST['crc_submit_materials'] ), 0, 10000 ) : '';
+		$steps_text = isset( $_POST['crc_submit_steps'] ) ? substr( (string) wp_unslash( $_POST['crc_submit_steps'] ), 0, 20000 ) : '';
 		$materials = array_slice( $this->parse_submission_materials( $materials_text ), 0, 60 );
 		$steps = array_slice( $this->parse_submission_steps( $steps_text, $materials ), 0, 100 );
 		$meta = new CRC_Meta();

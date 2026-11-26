@@ -121,9 +121,14 @@ final class CRC_Material_Library {
 
         register_post_meta( self::CPT, self::META_CODE, array(
             'single' => true, 'type' => 'string', 'show_in_rest' => true, 'auth_callback' => $auth,
+            'sanitize_callback' => 'sanitize_text_field',
         ) );
         register_post_meta( self::CPT, self::META_HEX, array(
             'single' => true, 'type' => 'string', 'show_in_rest' => true, 'auth_callback' => $auth,
+            'sanitize_callback' => static function ( $value ): string {
+                $value = trim( (string) $value );
+                return preg_match( '/^#[0-9a-fA-F]{6}$/', $value ) ? strtolower( $value ) : '';
+            },
         ) );
     }
 

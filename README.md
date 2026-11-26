@@ -59,5 +59,6 @@ No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/sca
 
 ## Changelog
 
+- **1.0.2** — Security pass. REST writes to recipe and library fields are sanitised like the editor's, and public submissions and JSON imports have size limits.
 - **1.0.1** — Link card shows the recipe's craft type and yield rather than a hard-coded label.
 - **1.0.0** — First release. Forked from Miniature Paint Recipes.

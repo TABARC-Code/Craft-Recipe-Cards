@@ -515,31 +515,62 @@ final class CRC_Meta {
 	/* ------------------------------------------------------------------- REST */
 
 	public function register_meta_rest(): void {
-		$auth        = static function ( $allowed, $meta_key, $post_id ) { return current_user_can( 'edit_post', (int) $post_id ); };
-		$scalar_args = array(
-			'type'          => 'string',
-			'single'        => true,
-			'show_in_rest'  => true,
-			'auth_callback' => $auth,
+		$auth = static function ( $allowed, $meta_key, $post_id ) { return current_user_can( 'edit_post', (int) $post_id ); };
+		$text = array(
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'auth_callback'     => $auth,
+			'sanitize_callback' => 'sanitize_text_field',
 		);
 
-		register_post_meta( CRC_CPT::CPT, self::META_CRAFT, $scalar_args );
-		register_post_meta( CRC_CPT::CPT, self::META_SUBJECT, $scalar_args );
-		register_post_meta( CRC_CPT::CPT, self::META_SIZE, $scalar_args );
-		register_post_meta( CRC_CPT::CPT, self::META_YIELD_LABEL, $scalar_args );
-		register_post_meta( CRC_CPT::CPT, self::META_BATCH_SIZE, array_merge( $scalar_args, array( 'type' => 'integer' ) ) );
+		register_post_meta( CRC_CPT::CPT, self::META_CRAFT, array_merge( $text, array( 'sanitize_callback' => array( $this, 'rest_sanitize_craft' ) ) ) );
+		register_post_meta( CRC_CPT::CPT, self::META_SUBJECT, $text );
+		register_post_meta( CRC_CPT::CPT, self::META_SIZE, $text );
+		register_post_meta( CRC_CPT::CPT, self::META_YIELD_LABEL, $text );
+		register_post_meta( CRC_CPT::CPT, self::META_BATCH_SIZE, array_merge( $text, array( 'type' => 'integer', 'sanitize_callback' => array( $this, 'rest_sanitize_batch' ) ) ) );
 
-		foreach ( array( self::META_MATERIALS, self::META_STEPS ) as $key ) {
-			register_post_meta(
-				CRC_CPT::CPT,
-				$key,
-				array(
-					'type'          => 'array',
-					'single'        => true,
-					'show_in_rest'  => array( 'schema' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) ),
-					'auth_callback' => $auth,
-				)
-			);
+		$list_schema = array( 'schema' => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ) );
+		register_post_meta( CRC_CPT::CPT, self::META_MATERIALS, array(
+			'type' => 'array', 'single' => true, 'show_in_rest' => $list_schema, 'auth_callback' => $auth,
+			'sanitize_callback' => array( $this, 'rest_sanitize_materials' ),
+		) );
+		register_post_meta( CRC_CPT::CPT, self::META_STEPS, array(
+			'type' => 'array', 'single' => true, 'show_in_rest' => $list_schema, 'auth_callback' => $auth,
+			'sanitize_callback' => array( $this, 'rest_sanitize_steps' ),
+		) );
+	}
+
+	/*
+	 * Sanitise callbacks for writes that arrive through the REST API or update_post_meta().
+	 * The metabox already cleans its own input, but REST writes skip the metabox entirely.
+	 */
+
+	public function rest_sanitize_craft( $value ): string {
+		return CRC_Crafts::normalise_type( sanitize_key( (string) $value ) );
+	}
+
+	public function rest_sanitize_batch( $value ): int {
+		return max( 1, absint( $value ) );
+	}
+
+	public function rest_sanitize_materials( $value ): array {
+		return $this->sanitize_repeater_array( is_array( $value ) ? $value : array(), 'material' );
+	}
+
+	public function rest_sanitize_steps( $value ): array {
+		$rows = is_array( $value ) ? $value : array();
+		// The callback can't see the post's materials, so accept any id here. The card only
+		// shows ids that match a real material row, so a stray id does nothing.
+		$ids = array();
+		foreach ( $rows as $row ) {
+			if ( ! is_array( $row ) ) { continue; }
+			$used = $row['materials_used'] ?? array();
+			foreach ( is_array( $used ) ? $used : array() as $id ) {
+				$id = sanitize_text_field( (string) $id );
+				if ( '' !== $id ) { $ids[] = $id; }
+			}
 		}
+		return $this->sanitize_repeater_array( $rows, 'step', $ids );
 	}
 }
