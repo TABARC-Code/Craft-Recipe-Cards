@@ -4,7 +4,7 @@ Tags: recipes, crafts, resin, cooking, how-to
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -32,6 +32,9 @@ The safety block is a prompt, not a guarantee. Always follow the manufacturer's 
 4. Add recipes under Craft Recipes.
 
 == Changelog ==
+
+= 1.2.3 =
+* Uninstall now also removes the stock mode setting and per-user stock, which it used to leave behind.
 
 = 1.2.2 =
 * Accessibility pass on the recipe card: screen reader text for swatches, "I own this" boxes and links that open a new tab, a described and announced scaling calculator, visible keyboard focus, stronger contrast on small grey text and button borders, and reduced motion respected.

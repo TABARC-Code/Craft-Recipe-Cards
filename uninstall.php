@@ -28,10 +28,11 @@ $table = $wpdb->prefix . 'crc_material_equivalents';
 $wpdb->query( "DROP TABLE IF EXISTS {$table}" );
 
 // Delete user preferences.
-$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key IN ( '_crc_preferred_brand_term', '_crc_owned_materials' )" );
+$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key IN ( '_crc_preferred_brand_term', '_crc_owned_materials', '_crc_user_stock' )" );
 
 delete_option( 'crc_db_version' );
 delete_option( 'crc_cache_salt' );
 // The safety page itself is left alone: it is content the site owner may have edited.
 delete_option( 'crc_safety_page_id' );
 delete_option( 'crc_safety_notice_off' );
+delete_option( 'crc_stock_mode' );

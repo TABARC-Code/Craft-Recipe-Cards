@@ -106,6 +106,7 @@ No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/sca
 
 ## Changelog
 
+- **1.2.3** — Uninstall clears the stock mode setting and per-user stock too. It used to leave them lying about.
 - **1.2.2** — Accessibility pass on the card, calculator and safety block: screen reader text where colour or a new tab was the only clue, visible focus, better contrast on the small grey text, and the calculator announces its results.
 - **1.2.1** — Stock mode: one shared shelf, or per user (each person's own stock on their profile page). Setting lives under Material CSV.
 - **1.2.0** — Optional stock status for library materials (in stock, running low, empty), CSV import and export, and a shopping list that counts low and empty materials even when you own them. Also fixed "ready to material", which was a find-and-replace casualty.

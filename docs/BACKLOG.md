@@ -11,7 +11,7 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - [x] Optional stock status (ok, low, empty) for library materials with CSV import/export and a shopping list that includes low and empty
 - [x] Accessibility pass on card, calculator and safety block (labels, contrast, keyboard)
 - [x] Improve README and docs in Matt's voice
-- [ ] Write docs/TESTING.md, a manual test checklist for a real WordPress install
+- [x] Write docs/TESTING.md, a manual test checklist for a real WordPress install
 
 ## Found along the way
 
@@ -46,3 +46,6 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - Accessibility (1.2.2): done by reading the markup and CSS, not with a screen reader or an axe run, so it's a best effort. Fixed: swatch colour and "I own this" had no accessible names that told materials apart; new-tab links didn't say so; calculator results weren't announced and the input had no description or invalid state; toolbar had no group name; no visible focus style; `#777` text was just under 4.5:1 and pale button borders were under 3:1. Still unchecked: contrast against a theme's own colours (the card inherits fonts and some colours from the theme), the admin metaboxes, the block editor UI, and the print template. The sticky toolbar can cover focused elements, so anchors got `scroll-margin-top`, which is a guess at its height.
 
 - README (docs only, no version bump): added the shortcodes that were missing, the craft type keys, a stock and shopping list section, hooks, and the known limits collected from earlier runs. Facts were checked against the code; the craft key labels and hook names come straight from it. Not covered yet: the Tools page (export, import, purge) and the `crc/v1` REST endpoints aren't described in the README.
+
+- TESTING.md written. While writing the uninstall step I found uninstall.php left `crc_stock_mode` and the `_crc_user_stock` user meta behind; fixed in 1.2.3. Not checked: whether uninstall should also remove taxonomy terms. The checklist's menu item names and exact error wording are from reading the code, so tweak them if a real install says otherwise.
+- Backlog seed is now fully ticked. Open items for Matt: decimal quantities in the calculator, and the optional copy-stock-on-mode-switch.
