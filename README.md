@@ -56,3 +56,8 @@ Author: TABARC-Code
 ## Running the tests
 
 No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/scaling.test.js`. They use cut-down stubs, so they catch daft mistakes, not everything.
+
+## Changelog
+
+- **1.0.1** — Link card shows the recipe's craft type and yield rather than a hard-coded label.
+- **1.0.0** — First release. Forked from Miniature Paint Recipes.

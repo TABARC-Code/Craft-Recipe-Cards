@@ -79,6 +79,19 @@ final class CRC_Renderer {
 
 		$material_count = count( $materials );
 		$step_count  = count( $steps );
+
+		// Craft label and yield come from the recipe itself, so a soap card doesn't announce itself as something else.
+		$craft_type  = CRC_Crafts::normalise_type( (string) get_post_meta( $post->ID, CRC_Meta::META_CRAFT, true ) );
+		$craft_cfg   = CRC_Crafts::type( $craft_type );
+		$craft_label = (string) ( $craft_cfg['label'] ?? '' );
+		$yield_text  = '';
+		if ( ! $locked ) {
+			$batch_size = (int) get_post_meta( $post->ID, CRC_Meta::META_BATCH_SIZE, true );
+			$yield_unit = trim( (string) get_post_meta( $post->ID, CRC_Meta::META_YIELD_LABEL, true ) );
+			if ( $batch_size > 0 ) {
+				$yield_text = sprintf( __( 'makes %1$d %2$s', 'craft-recipe-cards' ), $batch_size, '' !== $yield_unit ? $yield_unit : __( 'batches', 'craft-recipe-cards' ) );
+			}
+		}
 		$template    = $this->resolve_template( 'link-card.php' );
 
 		ob_start();

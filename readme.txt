@@ -4,7 +4,7 @@ Tags: recipes, crafts, resin, cooking, how-to
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -32,6 +32,9 @@ The safety block is a prompt, not a guarantee. Always follow the manufacturer's 
 4. Add recipes under Craft Recipes.
 
 == Changelog ==
+
+= 1.0.1 =
+* Link card now shows the recipe's craft type and yield instead of a fixed "Material recipe" label.
 
 = 1.0.0 =
 * First release. Forked from Miniature Paint Recipes and generalised for all crafts.
