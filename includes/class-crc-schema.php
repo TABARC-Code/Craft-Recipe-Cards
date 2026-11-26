@@ -42,7 +42,7 @@ final class CRC_Schema {
 			$step = array(
 				'@type' => 'HowToStep',
 				'position' => $pos,
-				'name' => $title !== '' ? $title : sprintf( 'Step %d', $pos ),
+				'name' => '' !== $title ? $title : sprintf( 'Step %d', $pos ),
 				'text' => $text,
 			);
 			$media_id = absint( (string) ( $s['media_id'] ?? '' ) );

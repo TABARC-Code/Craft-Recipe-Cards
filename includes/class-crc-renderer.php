@@ -17,7 +17,7 @@ final class CRC_Renderer {
 		$atts = shortcode_atts( array( 'id' => 0, 'print' => 0 ), is_array( $atts ) ? $atts : array(), 'craft_recipe' );
 		$id = (int) $atts['id'];
 		if ( $id <= 0 ) { return ''; }
-		return $this->render_card( $id, (int) $atts['print'] === 1 );
+		return $this->render_card( $id, 1 === (int) $atts['print'] );
 	}
 
 	/**
@@ -120,7 +120,7 @@ final class CRC_Renderer {
 		$use_cache = ! is_user_logged_in();
 		$key = ( $print ? 'print:' : 'card:' ) . $post_id . ':' . CRC_Plugin::cache_salt();
 		$hit = $use_cache ? wp_cache_get( $key, self::CACHE_GROUP ) : false;
-		if ( is_string( $hit ) && $hit !== '' ) { return $hit; }
+		if ( is_string( $hit ) && '' !== $hit ) { return $hit; }
 		$subject = (string) get_post_meta( $post_id, CRC_Meta::META_SUBJECT, true );
 		$size   = (string) get_post_meta( $post_id, CRC_Meta::META_SIZE, true );
 		$materials  = get_post_meta( $post_id, CRC_Meta::META_MATERIALS, true );
@@ -137,7 +137,7 @@ final class CRC_Renderer {
 			echo $this->fallback_render( $post, $subject, $size, $materials, $steps, $schema, $print ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		$html = (string) ob_get_clean();
-		if ( $use_cache && $html !== '' ) { wp_cache_set( $key, $html, self::CACHE_GROUP, 5 * MINUTE_IN_SECONDS ); }
+		if ( $use_cache && '' !== $html ) { wp_cache_set( $key, $html, self::CACHE_GROUP, 5 * MINUTE_IN_SECONDS ); }
 		return $html;
 	}
 
@@ -290,7 +290,7 @@ final class CRC_Renderer {
 			foreach ( $materials as $p ) {
 				if ( ! is_array( $p ) ) { continue; }
 				$label = trim( implode( ' ', array_filter( array( (string) ( $p['brand'] ?? '' ), (string) ( $p['name'] ?? '' ) ) ) ) );
-				if ( $label !== '' ) { $out .= '<li>' . esc_html( $label ) . '</li>'; }
+				if ( '' !== $label ) { $out .= '<li>' . esc_html( $label ) . '</li>'; }
 			}
 			$out .= '</ul>';
 		}
@@ -300,7 +300,7 @@ final class CRC_Renderer {
 				if ( ! is_array( $s ) ) { continue; }
 				$st = trim( (string) ( $s['title'] ?? '' ) );
 				$bd = trim( (string) ( $s['body'] ?? '' ) );
-				if ( $st === '' && $bd === '' ) { continue; }
+				if ( '' === $st && '' === $bd ) { continue; }
 				$out .= '<li><strong>' . esc_html( '' !== $st ? $st : __( 'Step', 'craft-recipe-cards' ) ) . '</strong><br>' . nl2br( esc_html( $bd ) ) . '</li>';
 			}
 			$out .= '</ol>';

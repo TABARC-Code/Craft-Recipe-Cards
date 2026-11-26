@@ -99,7 +99,7 @@ foreach ( $materials as $p ) {
 				}
 				?>
 				<li>
-					<strong><?php echo esc_html( $title !== '' ? $title : sprintf( __( 'Step %d', 'craft-recipe-cards' ), (int) $idx + 1 ) ); ?></strong><br>
+					<strong><?php echo esc_html( '' !== $title ? $title : sprintf( __( 'Step %d', 'craft-recipe-cards' ), (int) $idx + 1 ) ); ?></strong><br>
 					<?php if ( ! empty( $s['group'] ) ) : ?><em><?php echo esc_html( (string) $s['group'] ); ?></em><br><?php endif; ?>
 					<?php if ( $img ) : ?><div style="margin:8px 0;"><?php echo $img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div><?php endif; ?>
 					<?php echo nl2br( esc_html( $body ) ); ?>

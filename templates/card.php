@@ -49,21 +49,21 @@ foreach ( $materials as $p ) {
 	$p = $resolve_material( $p );
 	if ( ! empty( $p['resolved_id'] ) ) { $linked_rows[ (int) $p['resolved_id'] ] = true; }
 	$pid = (string) ( $p['id'] ?? '' );
-	if ( $pid !== '' ) { $materials_by_id[ $pid ] = $p; }
+	if ( '' !== $pid ) { $materials_by_id[ $pid ] = $p; }
 	$role = trim( (string) ( $p['role'] ?? '' ) );
 	// Group by section when any material has one (base layer, shell...), otherwise by role.
 	$is_equipment = 'equipment' === (string) ( $p['kind'] ?? 'material' );
 	$group_name   = $is_equipment ? __( 'Equipment', 'craft-recipe-cards' ) : ( $use_areas ? trim( (string) ( $p['area'] ?? '' ) ) : $role );
-	$key          = $is_equipment ? '~equipment' : ( $group_name !== '' ? strtolower( $group_name ) : 'materials' );
+	$key          = $is_equipment ? '~equipment' : ( '' !== $group_name ? strtolower( $group_name ) : 'materials' );
 	if ( ! isset( $groups[ $key ] ) ) {
-		$groups[ $key ] = array( 'label' => $group_name !== '' ? $group_name : ( $use_areas ? __( 'Other materials', 'craft-recipe-cards' ) : __( 'Materials', 'craft-recipe-cards' ) ), 'items' => array() );
+		$groups[ $key ] = array( 'label' => '' !== $group_name ? $group_name : ( $use_areas ? __( 'Other materials', 'craft-recipe-cards' ) : __( 'Materials', 'craft-recipe-cards' ) ), 'items' => array() );
 	}
 	$groups[ $key ]['items'][] = $p;
 	$calc_amount = isset( $p['calc_amount'] ) ? (float) $p['calc_amount'] : 0.0;
 	if ( $calc_amount > 0 ) {
 		$calculator_rows[] = array(
 			'id' => $pid,
-			'label' => $p['label'] !== '' ? $p['label'] : __( 'Unnamed material', 'craft-recipe-cards' ),
+			'label' => '' !== $p['label'] ? $p['label'] : __( 'Unnamed material', 'craft-recipe-cards' ),
 			'unit' => \CraftRecipeCards\CRC_Crafts::normalise_unit( (string) ( $p['calc_unit'] ?? 'pcs' ) ),
 			'unitLabel' => \CraftRecipeCards\CRC_Crafts::unit_label( (string) ( $p['calc_unit'] ?? 'pcs' ) ),
 			'scales' => \CraftRecipeCards\CRC_Crafts::unit_scales( (string) ( $p['calc_unit'] ?? 'pcs' ) ),
@@ -79,8 +79,8 @@ foreach ( $steps as $idx => $step ) {
 	$title = trim( (string) ( $step['title'] ?? '' ) );
 	$body  = trim( (string) ( $step['body'] ?? '' ) );
 	$group = trim( (string) ( $step['group'] ?? '' ) );
-	if ( $title === '' && $body === '' && $group === '' ) { continue; }
-	$gkey = $group !== '' ? $group : __( 'Steps', 'craft-recipe-cards' );
+	if ( '' === $title && '' === $body && '' === $group ) { continue; }
+	$gkey = '' !== $group ? $group : __( 'Steps', 'craft-recipe-cards' );
 	if ( ! isset( $grouped_steps[ $gkey ] ) ) { $grouped_steps[ $gkey ] = array(); }
 	$grouped_steps[ $gkey ][] = $step;
 }
@@ -157,7 +157,7 @@ foreach ( $steps as $idx => $step ) {
 									<span class="crc-swatch crc-swatch--empty" title="<?php esc_attr_e( 'No swatch', 'craft-recipe-cards' ); ?>"></span>
 								<?php endif; ?>
 								<div class="crc-material__main">
-									<div class="crc-material__name"><?php echo esc_html( $label !== '' ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?><?php if ( $code ) : ?><span class="crc-material__code"><?php echo esc_html( $code ); ?></span><?php endif; ?></div>
+									<div class="crc-material__name"><?php echo esc_html( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?><?php if ( $code ) : ?><span class="crc-material__code"><?php echo esc_html( $code ); ?></span><?php endif; ?></div>
 									<?php if ( $amt_text || $spec ) : ?><div class="crc-material__amount"><?php echo esc_html( trim( $amt_text . ( $amt_text && $spec ? ' | ' : '' ) . $spec ) ); ?></div><?php endif; ?>
 									<?php if ( '' !== $buy ) : ?><a class="crc-material__buy" href="<?php echo esc_url( $buy, array( 'http', 'https' ) ); ?>" target="_blank" rel="sponsored nofollow noopener"><?php esc_html_e( 'Where to buy', 'craft-recipe-cards' ); ?></a><?php $has_links = true; ?><?php endif; ?>
 									<?php
@@ -169,7 +169,7 @@ foreach ( $steps as $idx => $step ) {
 									}
 									?>
 									<?php if ( ! empty( $material['resolved_id'] ) ) : ?>
-										<label class="crc-owned"><input type="checkbox" class="crc-owned__toggle" data-material-id="<?php echo esc_attr( (string) $material['resolved_id'] ); ?>" data-label="<?php echo esc_attr( $label !== '' ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?>" data-covered="<?php echo esc_attr( $covered_by ); ?>" <?php checked( in_array( (int) $material['resolved_id'], $owned_ids, true ) ); ?> /> <?php esc_html_e( 'I own this', 'craft-recipe-cards' ); ?></label>
+										<label class="crc-owned"><input type="checkbox" class="crc-owned__toggle" data-material-id="<?php echo esc_attr( (string) $material['resolved_id'] ); ?>" data-label="<?php echo esc_attr( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?>" data-covered="<?php echo esc_attr( $covered_by ); ?>" <?php checked( in_array( (int) $material['resolved_id'], $owned_ids, true ) ); ?> /> <?php esc_html_e( 'I own this', 'craft-recipe-cards' ); ?></label>
 										<?php if ( '' !== $covered_by ) : ?><span class="crc-note"><?php echo esc_html( sprintf( __( 'You own an equivalent: %s', 'craft-recipe-cards' ), $covered_by ) ); ?></span><?php endif; ?>
 									<?php endif; ?>
 									<?php $role_pill = $use_areas ? trim( (string) ( $material['role'] ?? '' ) ) : ''; ?>
@@ -226,7 +226,7 @@ foreach ( $steps as $idx => $step ) {
 								}
 								?>
 								<li class="crc-step" id="crc-step-<?php echo esc_attr( (string) $post->ID . '-' . (string) $visible_index ); ?>">
-									<h5 class="crc-step__title"><?php echo esc_html( $title !== '' ? $title : sprintf( __( 'Step %d', 'craft-recipe-cards' ), $visible_index ) ); ?></h5>
+									<h5 class="crc-step__title"><?php echo esc_html( '' !== $title ? $title : sprintf( __( 'Step %d', 'craft-recipe-cards' ), $visible_index ) ); ?></h5>
 									<?php if ( $img ) : ?><div class="crc-step__media"><?php echo $img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div><?php endif; ?>
 									<?php if ( $body ) : ?><div class="crc-step__body"><?php echo nl2br( esc_html( $body ) ); ?></div><?php endif; ?>
 									<?php if ( ! empty( $linked_materials ) || $legacy_materials || $tech || $time || $tools || $wait || $temp ) : ?>

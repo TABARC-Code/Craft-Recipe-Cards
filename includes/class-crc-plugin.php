@@ -128,8 +128,8 @@ final class CRC_Plugin {
 	}
 
 	public function admin_assets( string $hook ): void {
-		$is_post_screen  = ( $hook === 'post.php' || $hook === 'post-new.php' );
-		$is_tools_screen = ( $hook === 'crc_recipe_page_crc-tools' );
+		$is_post_screen  = ( 'post.php' === $hook || 'post-new.php' === $hook );
+		$is_tools_screen = ( 'crc_recipe_page_crc-tools' === $hook );
 
 		if ( ! $is_post_screen && ! $is_tools_screen ) {
 			return;
@@ -344,7 +344,7 @@ final class CRC_Plugin {
 
 	public static function cache_salt(): string {
 		$salt = get_option( self::OPTION_CACHE_SALT, '' );
-		return is_string( $salt ) && $salt !== '' ? $salt : 'v1';
+		return is_string( $salt ) && '' !== $salt ? $salt : 'v1';
 	}
 
 	private function tools_export_json(): void {
@@ -388,7 +388,7 @@ final class CRC_Plugin {
 		$raw = isset( $_POST['crc_import_json'] ) ? wp_unslash( (string) $_POST['crc_import_json'] ) : '';
 		$raw = trim( $raw );
 
-		if ( $raw === '' ) {
+		if ( '' === $raw ) {
 			return new \WP_Error( 'crc_import_empty', __( 'No JSON provided.', 'craft-recipe-cards' ) );
 		}
 
@@ -406,7 +406,7 @@ final class CRC_Plugin {
 			if ( ! is_array( $item ) ) { continue; }
 
 			$title = isset( $item['title'] ) ? sanitize_text_field( (string) $item['title'] ) : '';
-			if ( $title === '' ) { continue; }
+			if ( '' === $title ) { continue; }
 
 			$status = isset( $item['status'] ) ? sanitize_key( (string) $item['status'] ) : 'draft';
 			if ( ! in_array( $status, array( 'publish', 'draft', 'private' ), true ) ) {
