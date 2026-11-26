@@ -7,3 +7,4 @@
 2026-11-26 — Stock status for library materials, CSV import/export, shopping list counts low/empty, 1.2.0 (1f3ec96).
 2026-11-26 — Stock mode: site-wide or per user, 1.2.1 (874a86d).
 2026-11-26 — Accessibility pass on card, calculator and safety block, 1.2.2 (446e9d8).
+2026-11-26 — README: missing shortcodes, craft type keys, stock section, hooks, known limits; docs only (0aa6a2a).
