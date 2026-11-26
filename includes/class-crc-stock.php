@@ -10,6 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 final class CRC_Stock {
 	public const META = '_crc_material_stock';
 
+	/** Option and user meta for the per-user mode. */
+	public const OPTION_MODE = 'crc_stock_mode';
+	public const USER_META   = '_crc_user_stock';
+	public const MODE_SITE   = 'site';
+	public const MODE_USER   = 'user';
+
 	public const OK    = 'ok';
 	public const LOW   = 'low';
 	public const EMPTY = 'empty';
@@ -52,6 +58,42 @@ final class CRC_Stock {
 			'used up'      => self::EMPTY,
 		);
 		return $map[ $v ] ?? self::OK;
+	}
+
+	public static function normalise_mode( $value ): string {
+		return self::MODE_USER === $value ? self::MODE_USER : self::MODE_SITE;
+	}
+
+	/**
+	 * Stock that counts for one user. Site mode: the material's own status. User mode: that user's own
+	 * record, and anything they haven't set counts as ok.
+	 *
+	 * @param mixed $site_status  Status stored on the material.
+	 * @param mixed $user_map     material ID => status, from the user's meta.
+	 */
+	public static function effective( string $mode, $site_status, $user_map, int $material_id ): string {
+		if ( self::MODE_USER !== $mode ) {
+			return self::normalise( $site_status );
+		}
+		return self::normalise( is_array( $user_map ) ? ( $user_map[ $material_id ] ?? '' ) : '' );
+	}
+
+	/**
+	 * Keep only non-ok statuses, keyed by positive material ID, capped. Ok is the default so it needn't be stored.
+	 *
+	 * @param mixed $map
+	 * @return array<int,string>
+	 */
+	public static function sanitize_user_map( $map ): array {
+		$out = array();
+		if ( ! is_array( $map ) ) { return $out; }
+		foreach ( $map as $id => $status ) {
+			$id = absint( $id );
+			$st = self::normalise( $status );
+			if ( $id > 0 && self::OK !== $st ) { $out[ $id ] = $st; }
+			if ( count( $out ) >= 2000 ) { break; }
+		}
+		return $out;
 	}
 
 	public static function label( string $status ): string {

@@ -337,6 +337,11 @@ final class CRC_Material_Library {
 		$msg = '';
 		$err = '';
 		$action = isset( $_POST['crc_action'] ) ? sanitize_key( wp_unslash( (string) $_POST['crc_action'] ) ) : '';
+		if ( 'save_stock_mode' === $action && check_admin_referer( 'crc_materials_csv', 'crc_materials_csv_nonce' ) ) {
+			$mode = isset( $_POST['crc_stock_mode'] ) ? CRC_Stock::normalise_mode( sanitize_key( wp_unslash( (string) $_POST['crc_stock_mode'] ) ) ) : CRC_Stock::MODE_SITE;
+			update_option( CRC_Stock::OPTION_MODE, $mode, false );
+			$msg = __( 'Stock setting saved.', 'craft-recipe-cards' );
+		}
 		if ( 'import_materials_csv' === $action && check_admin_referer( 'crc_materials_csv', 'crc_materials_csv_nonce' ) ) {
 			$csv    = isset( $_POST['crc_materials_csv'] ) ? wp_unslash( (string) $_POST['crc_materials_csv'] ) : '';
 			$result = $this->import_csv( $csv );
@@ -352,6 +357,17 @@ final class CRC_Material_Library {
 			<h1><?php esc_html_e( 'Material CSV', 'craft-recipe-cards' ); ?></h1>
 			<?php if ( $msg ) : ?><div class="notice notice-success"><p><?php echo esc_html( $msg ); ?></p></div><?php endif; ?>
 			<?php if ( $err ) : ?><div class="notice notice-error"><p><?php echo esc_html( $err ); ?></p></div><?php endif; ?>
+
+			<form method="post">
+				<?php wp_nonce_field( 'crc_materials_csv', 'crc_materials_csv_nonce' ); ?>
+				<h2><?php esc_html_e( 'Stock mode', 'craft-recipe-cards' ); ?></h2>
+				<?php $mode = CRC_Stock::normalise_mode( get_option( CRC_Stock::OPTION_MODE, CRC_Stock::MODE_SITE ) ); ?>
+				<p>
+					<label><input type="radio" name="crc_stock_mode" value="site" <?php checked( $mode, 'site' ); ?> /> <?php esc_html_e( 'One shared shelf: the stock on each material applies to everyone (suits a single crafter).', 'craft-recipe-cards' ); ?></label><br />
+					<label><input type="radio" name="crc_stock_mode" value="user" <?php checked( $mode, 'user' ); ?> /> <?php esc_html_e( 'Per user: each person sets their own stock on their profile page. The CSV and material stock field are then ignored for shopping lists.', 'craft-recipe-cards' ); ?></label>
+				</p>
+				<button class="button" name="crc_action" value="save_stock_mode" type="submit"><?php esc_html_e( 'Save', 'craft-recipe-cards' ); ?></button>
+			</form>
 
 			<form method="post">
 				<?php wp_nonce_field( 'crc_materials_csv', 'crc_materials_csv_nonce' ); ?>
@@ -417,10 +433,52 @@ final class CRC_Material_Library {
 			</tr>
 		</table>
 		<?php
+		$this->render_user_stock( $user );
+	}
+
+	/**
+	 * Per-user stock: one select per material the user owns. Only shown in per-user mode.
+	 */
+	private function render_user_stock( \WP_User $user ): void {
+		if ( CRC_Stock::MODE_USER !== CRC_Stock::normalise_mode( get_option( CRC_Stock::OPTION_MODE, CRC_Stock::MODE_SITE ) ) ) { return; }
+
+		$owned = CRC_Collection::get_owned( (int) $user->ID );
+		if ( empty( $owned ) ) { return; }
+		$map = CRC_Stock::sanitize_user_map( get_user_meta( $user->ID, CRC_Stock::USER_META, true ) );
+		?>
+		<h3><?php esc_html_e( 'My material stock', 'craft-recipe-cards' ); ?></h3>
+		<table class="form-table" role="presentation">
+			<?php foreach ( array_slice( $owned, 0, 200 ) as $material_id ) : ?>
+				<?php
+				$material = get_post( $material_id );
+				if ( ! $material || self::CPT !== $material->post_type ) { continue; }
+				$current = CRC_Stock::effective( CRC_Stock::MODE_USER, '', $map, (int) $material_id );
+				?>
+				<tr>
+					<th><label for="crc_user_stock_<?php echo esc_attr( (string) $material_id ); ?>"><?php echo esc_html( get_the_title( $material ) ); ?></label></th>
+					<td>
+						<select name="crc_user_stock[<?php echo esc_attr( (string) $material_id ); ?>]" id="crc_user_stock_<?php echo esc_attr( (string) $material_id ); ?>">
+							<?php foreach ( CRC_Stock::statuses() as $key => $label ) : ?>
+								<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $current, $key ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+		</table>
+		<?php
 	}
 
 	public function save_user_profile_field( int $user_id ): void {
 		if ( ! current_user_can( 'edit_user', $user_id ) ) { return; }
+		if ( isset( $_POST['crc_user_stock'] ) && is_array( $_POST['crc_user_stock'] ) ) {
+			$owned = CRC_Collection::get_owned( $user_id );
+			$raw   = array_map( 'sanitize_text_field', wp_unslash( $_POST['crc_user_stock'] ) );
+			$map   = CRC_Stock::sanitize_user_map( $raw );
+			// Only materials the user owns; the form shows nothing else.
+			$map = array_intersect_key( $map, array_flip( $owned ) );
+			update_user_meta( $user_id, CRC_Stock::USER_META, $map );
+		}
 		$term_id = isset( $_POST['crc_preferred_brand_term'] ) ? absint( wp_unslash( $_POST['crc_preferred_brand_term'] ) ) : 0;
 		if ( $term_id > 0 && ! term_exists( $term_id, CRC_Taxonomies::TAX_BRAND ) ) { $term_id = 0; }
 		update_user_meta( $user_id, '_crc_preferred_brand_term', $term_id > 0 ? $term_id : 0 );

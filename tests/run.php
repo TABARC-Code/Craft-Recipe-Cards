@@ -119,6 +119,13 @@ check( 'stock used up', CRC_Stock::normalise( 'used  up' ), 'empty' );
 check( 'stock needs restock low', CRC_Stock::needs_restock( 'low' ), true );
 check( 'stock needs restock ok', CRC_Stock::needs_restock( 'ok' ), false );
 check( 'stock label', CRC_Stock::label( 'empty' ), 'Empty' );
+check( 'stock mode default', CRC_Stock::normalise_mode( 'banana' ), 'site' );
+check( 'stock mode user', CRC_Stock::normalise_mode( 'user' ), 'user' );
+check( 'effective site mode uses material', CRC_Stock::effective( 'site', 'low', array( 5 => 'empty' ), 5 ), 'low' );
+check( 'effective user mode uses user map', CRC_Stock::effective( 'user', 'low', array( 5 => 'empty' ), 5 ), 'empty' );
+check( 'effective user mode unset is ok', CRC_Stock::effective( 'user', 'low', array(), 5 ), 'ok' );
+check( 'effective user mode bad map', CRC_Stock::effective( 'user', 'low', 'junk', 5 ), 'ok' );
+check( 'user map drops ok and junk ids', CRC_Stock::sanitize_user_map( array( '5' => 'low', '6' => 'ok', 'x' => 'empty', '7' => 'out' ) ), array( 5 => 'low', 7 => 'empty' ) );
 check( 'csv guards formulas', CRC_Stock::csv_safe_cell( '=SUM(A1)' ), "'=SUM(A1)" );
 check( 'csv leaves normal cells', CRC_Stock::csv_safe_cell( 'Epoxy' ), 'Epoxy' );
 $csv = CRC_Stock::build_csv( array(

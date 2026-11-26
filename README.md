@@ -60,6 +60,7 @@ No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/sca
 
 ## Changelog
 
+- **1.2.1** — Stock mode: one shared shelf, or per user (each person's own stock on their profile page). Setting lives under Material CSV.
 - **1.2.0** — Optional stock status for library materials (in stock, running low, empty), CSV import and export, and a shopping list that counts low and empty materials even when you own them. Also fixed "ready to material", which was a find-and-replace casualty.
 - **1.1.0** — New `[craft_recipe_list]` shortcode and a matching block for a grid of recipes, optionally for a single craft type.
 - **1.0.3** — Units accept the spellings people actually type (grams, millilitres, tablespoon, fl. oz) instead of quietly turning into pieces.

@@ -109,6 +109,8 @@ final class CRC_Collection {
 		$pref    = CRC_Material_Library::get_preferred_brand_term_id( $user_id );
 		$eq      = new CRC_Equivalents();
 		$uses    = array(); // material ID => number of listed recipes that use it.
+		$mode    = CRC_Stock::normalise_mode( get_option( CRC_Stock::OPTION_MODE, CRC_Stock::MODE_SITE ) );
+		$umap    = get_user_meta( $user_id, CRC_Stock::USER_META, true );
 		$restock = array(); // material ID => stock status, for owned materials that are low or empty.
 
 		foreach ( $recipe_ids as $recipe_id ) {
