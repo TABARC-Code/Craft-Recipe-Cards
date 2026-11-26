@@ -6,3 +6,4 @@
 2026-11-26 — [craft_recipe_list] shortcode and Craft Recipe List block, 1.1.0 (5efb6c3).
 2026-11-26 — Stock status for library materials, CSV import/export, shopping list counts low/empty, 1.2.0 (1f3ec96).
 2026-11-26 — Stock mode: site-wide or per user, 1.2.1 (874a86d).
+2026-11-26 — Accessibility pass on card, calculator and safety block, 1.2.2 (446e9d8).
