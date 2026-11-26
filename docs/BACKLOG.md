@@ -5,7 +5,7 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - [x] PHP stub harness and smoke tests (`tests/run.php`, `tests/scaling.test.js`)
 - [x] Review templates/link-card.php, class-crc-block.php and block JS for leftover paint or miniature wording and for the new fields (craft label, yield, wait time)
 - [x] Security pass: nonces, capability checks, escaping on every output, REST permission callbacks, affiliate link URL handling
-- [ ] Make normalise_unit accept common spellings (grams, millilitres, tablespoon and so on)
+- [x] Make normalise_unit accept common spellings (grams, millilitres, tablespoon and so on)
 - [ ] Manual WordPress Coding Standards review of the new classes
 - [ ] Shortcode and block for listing recipes by craft type (archive-style grid), with escaping
 - [ ] Optional stock status (ok, low, empty) for library materials with CSV import/export and a shopping list that includes low and empty
@@ -27,3 +27,5 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - The public submission form relies on a nonce, which breaks on aggressively page-cached sites (the nonce goes stale). Worth a line in the docs. The rate limit keys on REMOTE_ADDR, so sites behind a proxy that doesn't pass the real address will share one limit of five an hour.
 - Block editor / REST: the `/materials` search is limited to users who can edit posts. Intentional, but not tested on a real install.
 - Not checked on a real WordPress install; stubs only.
+
+- normalise_unit (1.0.3) now maps common spellings; anything still unrecognised falls back to `pcs` silently. Maybe worth a visible warning in the editor. Alias list is mine, not exhaustive.

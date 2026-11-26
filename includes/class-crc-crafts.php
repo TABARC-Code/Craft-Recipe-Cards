@@ -161,9 +161,50 @@ final class CRC_Crafts {
 		);
 	}
 
+	/**
+	 * Common spellings people type, mapped to unit keys.
+	 * Keys are lower case with spaces, dots and hyphens stripped.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function unit_aliases(): array {
+		return array(
+			'gram' => 'g', 'grams' => 'g', 'gm' => 'g', 'gms' => 'g', 'gr' => 'g',
+			'kilogram' => 'kg', 'kilograms' => 'kg', 'kilo' => 'kg', 'kilos' => 'kg', 'kgs' => 'kg',
+			'ounce' => 'oz', 'ounces' => 'oz',
+			'pound' => 'lb', 'pounds' => 'lb', 'lbs' => 'lb',
+			'millilitre' => 'ml', 'millilitres' => 'ml', 'milliliter' => 'ml', 'milliliters' => 'ml', 'mls' => 'ml',
+			'litre' => 'l', 'litres' => 'l', 'liter' => 'l', 'liters' => 'l', 'ltr' => 'l',
+			'teaspoon' => 'tsp', 'teaspoons' => 'tsp', 'tsps' => 'tsp',
+			'tablespoon' => 'tbsp', 'tablespoons' => 'tbsp', 'tbsps' => 'tbsp', 'tbs' => 'tbsp', 'tbl' => 'tbsp',
+			'cups' => 'cup',
+			'floz' => 'fl_oz', 'fluidounce' => 'fl_oz', 'fluidounces' => 'fl_oz',
+			'drop' => 'drops',
+			'millimetre' => 'mm', 'millimetres' => 'mm', 'millimeter' => 'mm', 'millimeters' => 'mm',
+			'centimetre' => 'cm', 'centimetres' => 'cm', 'centimeter' => 'cm', 'centimeters' => 'cm',
+			'metre' => 'm', 'metres' => 'm', 'meter' => 'm', 'meters' => 'm',
+			'inch' => 'in', 'inches' => 'in',
+			'yard' => 'yd', 'yards' => 'yd', 'yds' => 'yd',
+			'pc' => 'pcs', 'piece' => 'pcs', 'pieces' => 'pcs',
+			'pot' => 'pots', 'can' => 'cans', 'skein' => 'skeins', 'ball' => 'balls',
+			'part' => 'parts', 'pct' => 'percent', '%' => 'percent',
+		);
+	}
+
 	public static function normalise_unit( string $unit ): string {
-		$unit = sanitize_key( $unit );
-		return array_key_exists( $unit, self::units() ) ? $unit : 'pcs';
+		$raw   = strtolower( trim( $unit ) );
+		$units = self::units();
+		$key   = sanitize_key( $raw );
+		if ( array_key_exists( $key, $units ) ) {
+			return $key;
+		}
+		// Strip spaces, dots, hyphens and underscores, so "fl. oz" and "fl-oz" match.
+		$flat    = preg_replace( '/[\s.\-_]+/', '', $raw );
+		$aliases = self::unit_aliases();
+		if ( isset( $aliases[ $flat ] ) ) {
+			return $aliases[ $flat ];
+		}
+		return array_key_exists( $flat, $units ) ? $flat : 'pcs';
 	}
 
 	public static function unit_label( string $unit ): string {
