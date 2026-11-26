@@ -94,19 +94,19 @@ foreach ( $steps as $idx => $step ) {
 		<?php endif; ?>
 
 		<div class="crc-card__actions">
-			<a class="crc-card__button" href="<?php echo esc_url( add_query_arg( array( 'crc_print' => 1 ), get_permalink( $post ) ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Print', 'craft-recipe-cards' ); ?></a>
+			<a class="crc-card__button" href="<?php echo esc_url( add_query_arg( array( 'crc_print' => 1 ), get_permalink( $post ) ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Print', 'craft-recipe-cards' ); ?><span class="crc-sr"> <?php esc_html_e( '(opens in a new tab)', 'craft-recipe-cards' ); ?></span></a>
 			<span class="crc-card__hint"><?php echo esc_html( sprintf( __( 'Recipe makes %1$d %2$s', 'craft-recipe-cards' ), $batch_size, $yield_label ) ); ?></span>
 		</div>
 	</div>
 
-	<div class="crc-toolbar" data-crc-toolbar>
+	<div class="crc-toolbar" data-crc-toolbar role="group" aria-label="<?php esc_attr_e( 'Recipe tools', 'craft-recipe-cards' ); ?>">
 		<a href="#crc-materials-<?php echo esc_attr( (string) $post->ID ); ?>" class="crc-pill"><?php esc_html_e( 'Jump to materials', 'craft-recipe-cards' ); ?></a>
 		<a href="#crc-steps-<?php echo esc_attr( (string) $post->ID ); ?>" class="crc-pill"><?php esc_html_e( 'Jump to steps', 'craft-recipe-cards' ); ?></a>
 		<button type="button" class="crc-pill crc-copy-shortcode"><?php esc_html_e( 'Copy shortcode', 'craft-recipe-cards' ); ?></button>
 		<button type="button" class="crc-pill crc-copy-materials"><?php esc_html_e( 'Copy materials', 'craft-recipe-cards' ); ?></button>
 		<button type="button" class="crc-pill crc-copy-steps"><?php esc_html_e( 'Copy steps', 'craft-recipe-cards' ); ?></button>
-		<button type="button" class="crc-pill crc-toggle-steps"><?php esc_html_e( 'Collapse steps', 'craft-recipe-cards' ); ?></button>
-		<span class="crc-toolbar__status" aria-live="polite"></span>
+		<button type="button" class="crc-pill crc-toggle-steps" aria-expanded="true" aria-controls="crc-step-groups-<?php echo esc_attr( (string) $post->ID ); ?>"><?php esc_html_e( 'Collapse steps', 'craft-recipe-cards' ); ?></button>
+		<span class="crc-toolbar__status" role="status" aria-live="polite"></span>
 	</div>
 
 	<?php if ( ! empty( $calculator_rows ) ) : ?>
@@ -116,15 +116,15 @@ foreach ( $steps as $idx => $step ) {
 			'rows' => $calculator_rows,
 		) ) ); ?>'>
 			<h3><?php esc_html_e( 'Scale this recipe', 'craft-recipe-cards' ); ?></h3>
-			<p class="description"><?php esc_html_e( 'Estimate only. Amounts scale from the maker’s recorded yield. Ratios in parts or % stay as written. Check any chemical or cure ratios against the manufacturer’s data sheet before you scale up.', 'craft-recipe-cards' ); ?></p>
+			<p class="description" id="crc-calc-help-<?php echo esc_attr( (string) $post->ID ); ?>"><?php esc_html_e( 'Estimate only. Amounts scale from the maker’s recorded yield. Ratios in parts or % stay as written. Check any chemical or cure ratios against the manufacturer’s data sheet before you scale up.', 'craft-recipe-cards' ); ?></p>
 			<div class="crc-calculator__controls">
 				<label>
 					<span><?php echo esc_html( sprintf( __( 'Makes (%s)', 'craft-recipe-cards' ), $yield_label ) ); ?></span>
-					<input type="number" min="1" max="100000" step="1" class="crc-calculator__input" value="<?php echo esc_attr( (string) $batch_size ); ?>" />
+					<input type="number" min="1" max="100000" step="1" class="crc-calculator__input" value="<?php echo esc_attr( (string) $batch_size ); ?>" inputmode="numeric" aria-describedby="crc-calc-help-<?php echo esc_attr( (string) $post->ID ); ?>" />
 				</label>
 				<div class="crc-calculator__assumption"><?php esc_html_e( 'Quantities are estimates. Real life has waste and rounding.', 'craft-recipe-cards' ); ?></div>
 			</div>
-			<ul class="crc-calculator__list"></ul>
+			<ul class="crc-calculator__list" aria-live="polite"></ul>
 		</section>
 	<?php endif; ?>
 
@@ -152,14 +152,14 @@ foreach ( $steps as $idx => $step ) {
 							?>
 							<li class="crc-material">
 								<?php if ( $hex ) : ?>
-									<span class="crc-swatch" style="background: <?php echo esc_attr( $hex ); ?>" title="<?php echo esc_attr( $hex ); ?>"></span>
+									<span class="crc-swatch" style="background: <?php echo esc_attr( $hex ); ?>" aria-hidden="true"></span><span class="crc-sr"><?php echo esc_html( sprintf( __( 'Colour %s', 'craft-recipe-cards' ), $hex ) ); ?></span>
 								<?php else : ?>
-									<span class="crc-swatch crc-swatch--empty" title="<?php esc_attr_e( 'No swatch', 'craft-recipe-cards' ); ?>"></span>
+									<span class="crc-swatch crc-swatch--empty" aria-hidden="true"></span>
 								<?php endif; ?>
 								<div class="crc-material__main">
 									<div class="crc-material__name"><?php echo esc_html( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?><?php if ( $code ) : ?><span class="crc-material__code"><?php echo esc_html( $code ); ?></span><?php endif; ?></div>
 									<?php if ( $amt_text || $spec ) : ?><div class="crc-material__amount"><?php echo esc_html( trim( $amt_text . ( $amt_text && $spec ? ' | ' : '' ) . $spec ) ); ?></div><?php endif; ?>
-									<?php if ( '' !== $buy ) : ?><a class="crc-material__buy" href="<?php echo esc_url( $buy, array( 'http', 'https' ) ); ?>" target="_blank" rel="sponsored nofollow noopener"><?php esc_html_e( 'Where to buy', 'craft-recipe-cards' ); ?></a><?php $has_links = true; ?><?php endif; ?>
+									<?php if ( '' !== $buy ) : ?><a class="crc-material__buy" href="<?php echo esc_url( $buy, array( 'http', 'https' ) ); ?>" target="_blank" rel="sponsored nofollow noopener"><?php esc_html_e( 'Where to buy', 'craft-recipe-cards' ); ?><span class="crc-sr"> <?php echo esc_html( sprintf( /* translators: %s: material name */ __( '%s (opens in a new tab)', 'craft-recipe-cards' ), '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ) ); ?></span></a><?php $has_links = true; ?><?php endif; ?>
 									<?php
 									$covered_by = '';
 									$res_id     = (int) ( $material['resolved_id'] ?? 0 );
@@ -169,7 +169,7 @@ foreach ( $steps as $idx => $step ) {
 									}
 									?>
 									<?php if ( ! empty( $material['resolved_id'] ) ) : ?>
-										<label class="crc-owned"><input type="checkbox" class="crc-owned__toggle" data-material-id="<?php echo esc_attr( (string) $material['resolved_id'] ); ?>" data-label="<?php echo esc_attr( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?>" data-covered="<?php echo esc_attr( $covered_by ); ?>" <?php checked( in_array( (int) $material['resolved_id'], $owned_ids, true ) ); ?> /> <?php esc_html_e( 'I own this', 'craft-recipe-cards' ); ?></label>
+										<label class="crc-owned"><input type="checkbox" class="crc-owned__toggle" data-material-id="<?php echo esc_attr( (string) $material['resolved_id'] ); ?>" data-label="<?php echo esc_attr( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?>" data-covered="<?php echo esc_attr( $covered_by ); ?>" <?php checked( in_array( (int) $material['resolved_id'], $owned_ids, true ) ); ?> /> <?php esc_html_e( 'I own this', 'craft-recipe-cards' ); ?><span class="crc-sr">: <?php echo esc_html( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?></span></label>
 										<?php if ( '' !== $covered_by ) : ?><span class="crc-note"><?php echo esc_html( sprintf( __( 'You own an equivalent: %s', 'craft-recipe-cards' ), $covered_by ) ); ?></span><?php endif; ?>
 									<?php endif; ?>
 									<?php $role_pill = $use_areas ? trim( (string) ( $material['role'] ?? '' ) ) : ''; ?>
@@ -200,7 +200,7 @@ foreach ( $steps as $idx => $step ) {
 	<?php if ( ! empty( $grouped_steps ) ) : ?>
 		<section class="crc-card__section" id="crc-steps-<?php echo esc_attr( (string) $post->ID ); ?>">
 			<h3><?php esc_html_e( 'Steps', 'craft-recipe-cards' ); ?></h3>
-			<div class="crc-step-groups" data-crc-step-groups>
+			<div class="crc-step-groups" id="crc-step-groups-<?php echo esc_attr( (string) $post->ID ); ?>" data-crc-step-groups>
 				<?php $visible_index = 1; ?>
 				<?php foreach ( $grouped_steps as $group_label => $items ) : ?>
 					<div class="crc-step-group">
@@ -376,7 +376,8 @@ foreach ( $steps as $idx => $step ) {
 			var list = calcEl.querySelector('.crc-calculator__list');
 			function tidy(n){ return Math.round(n * 100) / 100; }
 			function render(){
-				var qty = Number(input.value); if (!Number.isSafeInteger(qty) || qty < 1 || qty > 100000) { list.textContent = i18n.rangeError; return; }
+				var qty = Number(input.value); if (!Number.isSafeInteger(qty) || qty < 1 || qty > 100000) { if (input.setAttribute) { input.setAttribute('aria-invalid', 'true'); } list.textContent = i18n.rangeError; return; }
+					if (input.removeAttribute) { input.removeAttribute('aria-invalid'); }
 				var ratio = qty / (config.batchSize || 1);
 				list.innerHTML = '';
 				(config.rows || []).forEach(function(row){
