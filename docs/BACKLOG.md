@@ -39,3 +39,6 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - Found a find-and-replace casualty: "ready to material" and "can material with" in the collection class were leftovers from "paint". Fixed in 1.2.0. Worth grepping for other odd "material" phrasing in translatable strings.
 
 - Stock mode (1.2.1, Matt asked for both): `crc_stock_mode` option, `site` (default) or `user`. In user mode the shopping shortcode reads the user's own map (`_crc_user_stock`, set on their profile page, only for materials they own) and ignores the material's stock field. Unset means ok. Switching modes doesn't copy data either way. Only the profile page edits per-user stock; there's no front-end control or REST endpoint yet, which might be wanted. Untested on a real install.
+
+- Matt's decisions on stock (26 Nov): no front-end stock control or REST endpoint for now; the profile page is enough. Switching stock mode stays non-copying.
+- [ ] Maybe later: a "copy current stock across when switching mode" option (site to per-user, and back), ideally a tickbox next to the mode setting. Only if it's simple.
