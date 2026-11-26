@@ -66,6 +66,12 @@ Library materials can carry a stock status: in stock, running low, or empty. Und
 
 The same page has a stock mode setting. **Shared** (the default) means one shelf for the whole site, which suits a single maker. **Per user** means each person sets their own stock on their profile page. Switching between them doesn't copy anything across, so pick one before you start filling it in.
 
+## Tools page and REST endpoints
+
+**Craft Recipes → Tools** (administrators only) exports recipes as JSON, imports JSON the plugin exported, purges the cache, and creates the safety page if it's missing. Imports reject anything that isn't the plugin's own format and stop at 500 recipes. The safety page arrives as a draft, so read it before you publish it.
+
+There are two REST routes under `crc/v1`. `POST /owned` sets whether the logged-in user owns a material (`material_id`, `owned`). `GET /materials` searches the library for the block editor, takes `q` and `per_page` (up to 50), and needs the `edit_posts` capability. Neither has been tried on a real install, so treat them as internal rather than a promise.
+
 ## Hooks
 
 - `crc_affiliate_disclosure` — change the disclosure wording.

@@ -49,3 +49,5 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 
 - TESTING.md written. While writing the uninstall step I found uninstall.php left `crc_stock_mode` and the `_crc_user_stock` user meta behind; fixed in 1.2.3. Not checked: whether uninstall should also remove taxonomy terms. The checklist's menu item names and exact error wording are from reading the code, so tweak them if a real install says otherwise.
 - Backlog seed is now fully ticked. Open items for Matt: decimal quantities in the calculator, and the optional copy-stock-on-mode-switch.
+
+- README (docs only): added the Tools page and the two `crc/v1` REST routes, from reading the code. Grepped translatable strings for more find-and-replace casualties like "ready to material" and found none. Backlog seed stays fully ticked; what's left is Matt's decisions (decimal quantities, copy-stock-on-switch) and testing on a real WordPress install.
