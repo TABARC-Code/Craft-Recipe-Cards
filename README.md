@@ -15,7 +15,7 @@ The emphasis is on the recipe side. Resin and etching are closer to cooking than
 - **Shop links per material**, marked `sponsored nofollow noopener`, with an affiliate disclosure that appears when any are used. Filter: `crc_affiliate_disclosure`.
 - **Safety block** per project: warnings, protective equipment, ventilation, and your own notes.
 - **Craft Safety Information page.** Created as a draft on activation. Read it, edit it, then publish it. It will not publish itself.
-- Shortcodes `[craft_recipe id="123"]` and `[craft_recipe_link id="123"]`, plus two blocks.
+- Shortcodes `[craft_recipe id="123"]` and `[craft_recipe_link id="123"]`, plus three blocks.
 - A print view, and HowTo structured data for search engines.
 - A material library, substitutes between materials, and a personal "I own this" stash with a shopping list.
 - Public submission form, held for moderation. No links are accepted from it.
@@ -31,6 +31,7 @@ Copy the `craft-recipe-cards` folder into `wp-content/plugins/`, activate it, th
 |---|---|
 | `[craft_recipe id="123"]` | Full card |
 | `[craft_recipe_link id="123"]` | Compact card that links through, for blog posts |
+| `[craft_recipe_list craft="resin"]` | Grid of recipes. Optional: `craft` (a craft type key, or `all`), `limit` (1 to 48, default 12), `columns` (1 to 4), `orderby` (`date`, `title`, `modified`), `order` (`ASC` or `DESC`), `image` (`0` hides images). Published recipes only. |
 | `[craft_safety]` | A link to the safety page. It does not paste the page text in. |
 
 ## Templates
@@ -59,6 +60,7 @@ No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/sca
 
 ## Changelog
 
+- **1.1.0** — New `[craft_recipe_list]` shortcode and a matching block for a grid of recipes, optionally for a single craft type.
 - **1.0.3** — Units accept the spellings people actually type (grams, millilitres, tablespoon, fl. oz) instead of quietly turning into pieces.
 - **1.0.2** — Security pass. REST writes to recipe and library fields are sanitised like the editor's, and public submissions and JSON imports have size limits.
 - **1.0.1** — Link card shows the recipe's craft type and yield rather than a hard-coded label.

@@ -4,10 +4,12 @@ require __DIR__ . '/stubs.php';
 require dirname( __DIR__ ) . '/includes/class-crc-crafts.php';
 require dirname( __DIR__ ) . '/includes/class-crc-safety.php';
 require dirname( __DIR__ ) . '/includes/class-crc-meta.php';
+require dirname( __DIR__ ) . '/includes/class-crc-listing.php';
 
 use CraftRecipeCards\CRC_Crafts;
 use CraftRecipeCards\CRC_Safety;
 use CraftRecipeCards\CRC_Meta;
+use CraftRecipeCards\CRC_Listing;
 
 $fails = 0; $count = 0;
 function check( $label, $actual, $expected ) {
@@ -82,6 +84,27 @@ $rs = $m->rest_sanitize_steps( array( array( 'title' => 'Melt', 'body' => '<i>ho
 check( 'rest steps stripped', $rs[0]['body'], 'hot' );
 check( 'rest steps empty id dropped', $rs[0]['materials_used'], array( 'a' ) );
 check( 'rest steps not array', $m->rest_sanitize_steps( null ), array() );
+
+// CRC_Listing::parse_args and meta_query_for
+$a = CRC_Listing::parse_args( array() );
+check( 'list defaults', array( $a['craft'], $a['valid'], $a['limit'], $a['columns'], $a['orderby'], $a['order'], $a['image'] ), array( '', true, 12, 3, 'date', 'DESC', true ) );
+$a = CRC_Listing::parse_args( array( 'craft' => 'RESIN', 'limit' => '500', 'columns' => '9', 'orderby' => 'rand', 'order' => 'asc', 'image' => '0' ) );
+check( 'list craft lowercased', $a['craft'], 'resin' );
+check( 'list limit capped', $a['limit'], 48 );
+check( 'list columns capped', $a['columns'], 4 );
+check( 'list orderby whitelisted', $a['orderby'], 'date' );
+check( 'list order asc', $a['order'], 'ASC' );
+check( 'list image off', $a['image'], false );
+$a = CRC_Listing::parse_args( array( 'limit' => '-5', 'columns' => '0', 'order' => 'sideways; DROP TABLE' ) );
+check( 'list negative limit uses default', $a['limit'], 12 );
+check( 'list columns floor', $a['columns'], 1 );
+check( 'list junk order', $a['order'], 'DESC' );
+check( 'list unknown craft flagged', CRC_Listing::parse_args( array( 'craft' => 'nonsense' ) )['valid'], false );
+check( 'list all means everything', CRC_Listing::parse_args( array( 'craft' => 'all' ) )['craft'], '' );
+check( 'list non-array atts', CRC_Listing::parse_args( 'oops' )['limit'], 12 );
+check( 'meta query empty for all', CRC_Listing::meta_query_for( '' ), array() );
+check( 'meta query single craft', CRC_Listing::meta_query_for( 'resin' ), array( array( 'key' => '_crc_craft_type', 'value' => 'resin' ) ) );
+check( 'meta query other matches missing key', CRC_Listing::meta_query_for( 'other' )['relation'], 'OR' );
 
 echo "$count checks, $fails failed\n";
 exit( $fails ? 1 : 0 );

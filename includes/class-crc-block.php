@@ -43,6 +43,31 @@ final class CRC_Block {
 				'render_callback' => array( $this, 'render_link' ),
 			)
 		);
+
+		register_block_type(
+			'crc/craft-recipe-list',
+			array(
+				'api_version'     => 2,
+				'title'           => __( 'Craft Recipe List', 'craft-recipe-cards' ),
+				'category'        => 'widgets',
+				'icon'            => 'grid-view',
+				'description'     => __( 'A grid of craft recipes, optionally limited to one craft type.', 'craft-recipe-cards' ),
+				'attributes'      => array(
+					'craft'   => array( 'type' => 'string',  'default' => '' ),
+					'limit'   => array( 'type' => 'number',  'default' => 12 ),
+					'columns' => array( 'type' => 'number',  'default' => 3 ),
+					'orderby' => array( 'type' => 'string',  'default' => 'date' ),
+					'order'   => array( 'type' => 'string',  'default' => 'DESC' ),
+					'image'   => array( 'type' => 'boolean', 'default' => true ),
+				),
+				'render_callback' => array( $this, 'render_list' ),
+			)
+		);
+	}
+
+	public function render_list( array $attributes ): string {
+		$listing = new CRC_Listing();
+		return $listing->render( CRC_Listing::parse_args( $attributes ) );
 	}
 
 	public function render_link( array $attributes ): string {

@@ -2,7 +2,7 @@
 (function () {
 	const { registerBlockType } = wp.blocks;
 	const { __ } = wp.i18n;
-	const { PanelBody, ComboboxControl, ToggleControl, TextControl, Spinner } = wp.components;
+	const { PanelBody, ComboboxControl, ToggleControl, TextControl, SelectControl, RangeControl, Spinner } = wp.components;
 	const { InspectorControls } = wp.blockEditor;
 	const { useEffect, useState, createElement, Fragment } = wp.element;
 	const apiFetch = wp.apiFetch;
@@ -90,6 +90,72 @@
 					)
 				),
 				createElement(ServerSideRender, { block: 'crc/craft-recipe', attributes: attributes })
+			);
+		},
+		save: function () { return null; }
+	});
+
+	registerBlockType('crc/craft-recipe-list', {
+		edit: function (props) {
+			const { attributes, setAttributes } = props;
+			const crafts = (window.crcBlock && window.crcBlock.crafts) || [];
+			const craftOptions = [{ value: '', label: __('All crafts', 'craft-recipe-cards') }].concat(crafts);
+			return createElement(
+				Fragment,
+				null,
+				createElement(
+					InspectorControls,
+					null,
+					createElement(
+						PanelBody,
+						{ title: __('Recipe List', 'craft-recipe-cards') },
+						createElement(SelectControl, {
+							label: __('Craft type', 'craft-recipe-cards'),
+							value: attributes.craft || '',
+							options: craftOptions,
+							onChange: function (v) { setAttributes({ craft: v || '' }); }
+						}),
+						createElement(RangeControl, {
+							label: __('Number of recipes', 'craft-recipe-cards'),
+							value: attributes.limit,
+							min: 1,
+							max: 48,
+							onChange: function (v) { setAttributes({ limit: v || 12 }); }
+						}),
+						createElement(RangeControl, {
+							label: __('Columns', 'craft-recipe-cards'),
+							value: attributes.columns,
+							min: 1,
+							max: 4,
+							onChange: function (v) { setAttributes({ columns: v || 3 }); }
+						}),
+						createElement(SelectControl, {
+							label: __('Order by', 'craft-recipe-cards'),
+							value: attributes.orderby,
+							options: [
+								{ value: 'date', label: __('Date published', 'craft-recipe-cards') },
+								{ value: 'modified', label: __('Last updated', 'craft-recipe-cards') },
+								{ value: 'title', label: __('Title', 'craft-recipe-cards') }
+							],
+							onChange: function (v) { setAttributes({ orderby: v }); }
+						}),
+						createElement(SelectControl, {
+							label: __('Direction', 'craft-recipe-cards'),
+							value: attributes.order,
+							options: [
+								{ value: 'DESC', label: __('Newest or Z to A first', 'craft-recipe-cards') },
+								{ value: 'ASC', label: __('Oldest or A to Z first', 'craft-recipe-cards') }
+							],
+							onChange: function (v) { setAttributes({ order: v }); }
+						}),
+						createElement(ToggleControl, {
+							label: __('Show images', 'craft-recipe-cards'),
+							checked: !!attributes.image,
+							onChange: function (v) { setAttributes({ image: !!v }); }
+						})
+					)
+				),
+				createElement(ServerSideRender, { block: 'crc/craft-recipe-list', attributes: attributes })
 			);
 		},
 		save: function () { return null; }

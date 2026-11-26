@@ -7,7 +7,7 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - [x] Security pass: nonces, capability checks, escaping on every output, REST permission callbacks, affiliate link URL handling
 - [x] Make normalise_unit accept common spellings (grams, millilitres, tablespoon and so on)
 - [x] Manual WordPress Coding Standards review of the new classes
-- [ ] Shortcode and block for listing recipes by craft type (archive-style grid), with escaping
+- [x] Shortcode and block for listing recipes by craft type (archive-style grid), with escaping
 - [ ] Optional stock status (ok, low, empty) for library materials with CSV import/export and a shopping list that includes low and empty
 - [ ] Accessibility pass on card, calculator and safety block (labels, contrast, keyboard)
 - [ ] Improve README and docs in Matt's voice
@@ -32,3 +32,5 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 
 - WPCS review (no change in behaviour, so no version bump): `phpcs` isn't installed here, so this was a manual read plus greps. Fixed Yoda conditions across renderer, plugin, schema and templates, and converted the equivalents and material library classes from spaces to tabs. Superglobals were already unslashed and sanitised, nonces are checked before use, `in_array` calls are strict, text domains are consistent, and the equivalents queries use `prepare` where there's input. The one unprepared query is static, and now says so in a comment.
 - Still open from the review: array double-arrow alignment and inline docblocks are inconsistent in places, and the JSON-LD step fallback "Step %d" in class-crc-schema.php isn't translatable (arguably right for structured data, but it's a decision). Not run through real phpcs, so expect it to find more.
+
+- Recipe list (1.1.0): `[craft_recipe_list]` and the Craft Recipe List block share `CRC_Listing`. Arguments are clamped and whitelisted in `parse_args()` (tested). Unknown craft keys list nothing rather than everything. Only published recipes are listed, so drafts never leak. Not tried on a real WordPress install: the WP_Query meta query and the block editor UI are untested. The `other` type matches recipes with no stored type as well. No pagination yet. Craft type keys in the shortcode are the internal keys (`resin`, `soap_candles`, `polymer_clay`), which the docs don't list yet.

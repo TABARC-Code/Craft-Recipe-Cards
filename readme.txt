@@ -4,7 +4,7 @@ Tags: recipes, crafts, resin, cooking, how-to
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.1.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -32,6 +32,9 @@ The safety block is a prompt, not a guarantee. Always follow the manufacturer's 
 4. Add recipes under Craft Recipes.
 
 == Changelog ==
+
+= 1.1.0 =
+* New [craft_recipe_list] shortcode and Craft Recipe List block: a grid of recipes, optionally for one craft type.
 
 = 1.0.3 =
 * Units now accept common spellings such as grams, millilitres and tablespoon, rather than falling back to pieces.

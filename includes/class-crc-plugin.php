@@ -59,6 +59,7 @@ final class CRC_Plugin {
 		( new CRC_Meta() )->register();
 		( new CRC_Safety() )->register();
 		( new CRC_Renderer() )->register();
+		( new CRC_Listing() )->register();
 		( new CRC_Block() )->register();
 
 		/**
@@ -191,6 +192,12 @@ final class CRC_Plugin {
 			CRC_VERSION,
 			true
 		);
+
+		$craft_options = array();
+		foreach ( CRC_Crafts::types() as $key => $cfg ) {
+			$craft_options[] = array( 'value' => (string) $key, 'label' => (string) ( $cfg['label'] ?? $key ) );
+		}
+		wp_localize_script( 'crc-block', 'crcBlock', array( 'crafts' => $craft_options ) );
 	}
 
 	public function admin_menu(): void {
