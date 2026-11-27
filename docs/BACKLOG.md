@@ -51,3 +51,5 @@ Worked top to bottom, one item per run. Ticked means done on `dev`, not merged.
 - Backlog seed is now fully ticked. Open items for Matt: decimal quantities in the calculator, and the optional copy-stock-on-mode-switch.
 
 - README (docs only): added the Tools page and the two `crc/v1` REST routes, from reading the code. Grepped translatable strings for more find-and-replace casualties like "ready to material" and found none. Backlog seed stays fully ticked; what's left is Matt's decisions (decimal quantities, copy-stock-on-switch) and testing on a real WordPress install.
+
+- CSV stock typos (1.2.4): the import still treats an unrecognised stock value as "ok" (deliberate, so a typo can't put something on the shopping list), but the result notice now names up to ten affected materials. Recognised spellings are the same list `normalise()` uses plus ok, in stock, fine and good. Admin notice untested on a real install.

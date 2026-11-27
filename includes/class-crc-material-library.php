@@ -275,7 +275,7 @@ final class CRC_Material_Library {
 	/**
 	 * Create materials from pasted CSV. Matches an existing material on title, brand and code so a re-import updates rather than duplicates.
 	 *
-	 * @return array{created:int,updated:int}|\WP_Error
+	 * @return array{created:int,updated:int,unrecognised:string[]}|\WP_Error
 	 */
 	private function import_csv( string $csv ) {
 		$rows = CRC_Stock::parse_csv( $csv );
@@ -288,6 +288,7 @@ final class CRC_Material_Library {
 
 		$created = 0;
 		$updated = 0;
+		$unrec   = array();
 		foreach ( $rows as $row ) {
 			$title = sanitize_text_field( $row['title'] );
 			$code  = sanitize_text_field( $row['code'] ?? '' );
@@ -322,13 +323,16 @@ final class CRC_Material_Library {
 			update_post_meta( $post_id, self::META_CODE, $code );
 			update_post_meta( $post_id, self::META_HEX, $hex );
 			if ( array_key_exists( 'stock', $row ) ) {
+				if ( ! CRC_Stock::is_recognised( $row['stock'] ) && count( $unrec ) < 10 ) {
+					$unrec[] = $title;
+				}
 				update_post_meta( $post_id, CRC_Stock::META, CRC_Stock::normalise( $row['stock'] ) );
 			}
 			$this->set_terms_from_csv( $post_id, CRC_Taxonomies::TAX_BRAND, $brand );
 			$this->set_terms_from_csv( $post_id, CRC_Taxonomies::TAX_RANGE, $range );
 		}
 
-		return array( 'created' => $created, 'updated' => $updated );
+		return array( 'created' => $created, 'updated' => $updated, 'unrecognised' => $unrec );
 	}
 
 	public function render_csv_page(): void {
@@ -350,6 +354,10 @@ final class CRC_Material_Library {
 			} else {
 				/* translators: 1: number created, 2: number updated. */
 				$msg = sprintf( __( 'Done: %1$d created, %2$d updated.', 'craft-recipe-cards' ), $result['created'], $result['updated'] );
+				if ( ! empty( $result['unrecognised'] ) ) {
+					/* translators: %s: comma-separated material titles. */
+					$msg .= ' ' . sprintf( __( 'Stock value not recognised, so treated as in stock: %s.', 'craft-recipe-cards' ), implode( ', ', $result['unrecognised'] ) );
+				}
 			}
 		}
 		?>

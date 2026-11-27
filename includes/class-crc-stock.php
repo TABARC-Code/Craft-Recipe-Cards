@@ -41,11 +41,31 @@ final class CRC_Stock {
 	 * Anything unrecognised is "ok": a typo shouldn't put a material on the shopping list.
 	 */
 	public static function normalise( $value ): string {
+		$map = self::aliases();
+		$v   = self::clean_key( $value );
+		return $map[ $v ] ?? self::OK;
+	}
+
+	/**
+	 * True when the value is blank, "ok"-ish, or one of the spellings normalise() understands.
+	 * Used by the CSV import to flag typos instead of silently treating them as in stock.
+	 */
+	public static function is_recognised( $value ): bool {
+		$v = self::clean_key( $value );
+		return '' === $v || in_array( $v, array( 'ok', 'in stock', 'fine', 'good' ), true ) || isset( self::aliases()[ $v ] );
+	}
+
+	private static function clean_key( $value ): string {
 		$v = strtolower( trim( (string) $value ) );
 		$v = str_replace( array( '-', '_' ), ' ', $v );
-		$v = preg_replace( '/\s+/', ' ', $v );
+		return (string) preg_replace( '/\s+/', ' ', $v );
+	}
 
-		$map = array(
+	/**
+	 * @return array<string,string> spelling => status
+	 */
+	private static function aliases(): array {
+		return array(
 			'low'          => self::LOW,
 			'running low'  => self::LOW,
 			'nearly out'   => self::LOW,
@@ -57,7 +77,6 @@ final class CRC_Stock {
 			'finished'     => self::EMPTY,
 			'used up'      => self::EMPTY,
 		);
-		return $map[ $v ] ?? self::OK;
 	}
 
 	public static function normalise_mode( $value ): string {
