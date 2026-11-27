@@ -10,3 +10,4 @@
 2026-11-26 — README: missing shortcodes, craft type keys, stock section, hooks, known limits; docs only (0aa6a2a).
 2026-11-26 — Uninstall cleans up stock settings, docs/TESTING.md checklist, 1.2.3 (d43f412).
 2026-11-26 — README covers the Tools page and REST routes; docs only, no version bump.
+2026-11-27 — CSV import names unrecognised stock values, 1.2.4 (2417fb4).
