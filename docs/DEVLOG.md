@@ -15,3 +15,4 @@
 2026-11-27 — Editor warns on unrecognised units, 1.2.5 (a996de6).
 2026-11-27 — Health check only, all green, docs only (e8847b8).
 2026-11-27 — Health check only, all green, nothing left in the backlog but Matt's decisions, docs only.
+2026-11-27 — Health check only, all green (97 checks), still waiting on Matt's two decisions, docs only.
