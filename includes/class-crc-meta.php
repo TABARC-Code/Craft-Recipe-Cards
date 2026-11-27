@@ -19,6 +19,7 @@ final class CRC_Meta {
 		add_action( 'add_meta_boxes', array( $this, 'meta_boxes' ) );
 		add_action( 'save_post', array( $this, 'save' ), 10, 2 );
 		add_action( 'init', array( $this, 'register_meta_rest' ) );
+		add_action( 'admin_notices', array( $this, 'unit_notice' ) );
 
 		add_filter( 'manage_' . CRC_CPT::CPT . '_posts_columns', array( $this, 'list_columns' ) );
 		add_action( 'manage_' . CRC_CPT::CPT . '_posts_custom_column', array( $this, 'list_column_content' ), 10, 2 );
@@ -398,6 +399,8 @@ final class CRC_Meta {
 		$materials = $this->decode_json_meta( isset( $_POST['crc_materials_json'] ) ? (string) wp_unslash( $_POST['crc_materials_json'] ) : '' );
 		$steps     = $this->decode_json_meta( isset( $_POST['crc_steps_json'] ) ? (string) wp_unslash( $_POST['crc_steps_json'] ) : '' );
 
+		$this->flag_unknown_units( $materials );
+
 		$sanitised_materials = $this->sanitize_repeater_array( $materials, 'material' );
 		$allowed_ids = array();
 		foreach ( $sanitised_materials as $material ) {
@@ -410,6 +413,47 @@ final class CRC_Meta {
 
 		// Keep the craft taxonomy in step, so each craft gets its own archive.
 		wp_set_object_terms( $post_id, array( (string) CRC_Crafts::type( $craft )['label'] ), CRC_Taxonomies::TAX_CRAFT, false );
+	}
+
+	/**
+	 * Remember any unit we can't read, so the editor can be told. They still save as "pcs".
+	 *
+	 * @param array<int,mixed> $materials Raw material rows.
+	 */
+	private function flag_unknown_units( array $materials ): void {
+		$bad = array();
+		foreach ( $materials as $row ) {
+			if ( ! is_array( $row ) || ! isset( $row['calc_unit'] ) ) { continue; }
+			$unit = sanitize_text_field( (string) $row['calc_unit'] );
+			if ( ! CRC_Crafts::is_known_unit( $unit ) ) {
+				$bad[ $unit ] = true;
+			}
+		}
+		$key = 'crc_bad_units_' . get_current_user_id();
+		if ( $bad ) {
+			set_transient( $key, array_slice( array_keys( $bad ), 0, 10 ), 5 * MINUTE_IN_SECONDS );
+		} else {
+			delete_transient( $key );
+		}
+	}
+
+	public function unit_notice(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || CRC_CPT::CPT !== $screen->post_type || 'post' !== $screen->base ) { return; }
+		$key = 'crc_bad_units_' . get_current_user_id();
+		$bad = get_transient( $key );
+		if ( ! is_array( $bad ) || ! $bad ) { return; }
+		delete_transient( $key );
+		printf(
+			'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
+			esc_html(
+				sprintf(
+					/* translators: %s: comma separated list of unit names the plugin could not read. */
+					__( 'Some units weren\'t recognised and were saved as "pcs": %s. Pick the right unit from the list and save again.', 'craft-recipe-cards' ),
+					implode( ', ', array_map( 'sanitize_text_field', $bad ) )
+				)
+			)
+		);
 	}
 
 	private function decode_json_meta( string $raw ): array {

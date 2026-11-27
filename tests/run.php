@@ -30,6 +30,10 @@ check( 'unit alias millilitres', CRC_Crafts::normalise_unit( 'millilitres' ), 'm
 check( 'unit alias tablespoon', CRC_Crafts::normalise_unit( ' Tablespoon ' ), 'tbsp' );
 check( 'unit alias fl. oz', CRC_Crafts::normalise_unit( 'fl. oz' ), 'fl_oz' );
 check( 'unit alias percent sign', CRC_Crafts::normalise_unit( '%' ), 'percent' );
+check( 'resolve_unit unknown is null', CRC_Crafts::resolve_unit( 'furlongs' ), null );
+check( 'is_known_unit alias', CRC_Crafts::is_known_unit( 'Grams' ), true );
+check( 'is_known_unit empty means default', CRC_Crafts::is_known_unit( '  ' ), true );
+check( 'is_known_unit rejects furlongs', CRC_Crafts::is_known_unit( 'furlongs' ), false );
 check( 'unit keys still work', CRC_Crafts::normalise_unit( 'fl_oz' ), 'fl_oz' );
 check( 'unit label', CRC_Crafts::unit_label( 'fl_oz' ), 'fl oz' );
 check( 'parts do not scale', CRC_Crafts::unit_scales( 'parts' ), false );

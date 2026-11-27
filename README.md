@@ -112,6 +112,7 @@ No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/sca
 
 ## Changelog
 
+- **1.2.5** — Unrecognised units now get a warning in the editor, rather than quietly turning into "pcs" and hoping you wouldn't notice.
 - **1.2.4** — CSV import tells you which stock values it couldn't read, rather than quietly shrugging and calling them in stock.
 - **1.2.3** — Uninstall clears the stock mode setting and per-user stock too. It used to leave them lying about.
 - **1.2.2** — Accessibility pass on the card, calculator and safety block: screen reader text where colour or a new tab was the only clue, visible focus, better contrast on the small grey text, and the calculator announces its results.

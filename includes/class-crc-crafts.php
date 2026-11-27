@@ -191,7 +191,10 @@ final class CRC_Crafts {
 		);
 	}
 
-	public static function normalise_unit( string $unit ): string {
+	/**
+	 * Resolve a typed unit to a unit key, or null when we don't recognise it.
+	 */
+	public static function resolve_unit( string $unit ): ?string {
 		$raw   = strtolower( trim( $unit ) );
 		$units = self::units();
 		$key   = sanitize_key( $raw );
@@ -204,7 +207,19 @@ final class CRC_Crafts {
 		if ( isset( $aliases[ $flat ] ) ) {
 			return $aliases[ $flat ];
 		}
-		return array_key_exists( $flat, $units ) ? $flat : 'pcs';
+		return array_key_exists( $flat, $units ) ? $flat : null;
+	}
+
+	/**
+	 * True when the unit is empty or one we recognise. Empty means "use the default".
+	 */
+	public static function is_known_unit( string $unit ): bool {
+		return '' === trim( $unit ) || null !== self::resolve_unit( $unit );
+	}
+
+	public static function normalise_unit( string $unit ): string {
+		$resolved = self::resolve_unit( $unit );
+		return null === $resolved ? 'pcs' : $resolved;
 	}
 
 	public static function unit_label( string $unit ): string {
