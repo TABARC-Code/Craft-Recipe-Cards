@@ -13,4 +13,4 @@
 2026-11-27 — CSV import names unrecognised stock values, 1.2.4 (2417fb4).
 2026-11-27 — Health check only (lint, tests green); copy-stock-on-switch parked pending a decision, docs only (5b6413f).
 2026-11-27 — Editor warns on unrecognised units, 1.2.5 (a996de6).
-2026-11-27 — Health check only, all green, docs only (pending hash).
+2026-11-27 — Health check only, all green, docs only (e8847b8).
