@@ -36,3 +36,4 @@
 2026-11-28 — Health check only, all green (97 checks), nothing to build until Matt decides, docs only.
 2026-11-28 — Health check only, all green (97 checks), still just Matt's decisions, docs only.
 2026-11-28 — Hardening pass 1.3.0: field caps, pending submission ceiling, media and equivalents validation, /D regexes (6e0d15d)
+2026-12-02 — Backlog cleared 1.4.0: decimals, real stock on shopping lists, copy-stock option, opt-in uninstall, token for cached form, list pagination, CSV duplicate fix (0c2ac3f)
