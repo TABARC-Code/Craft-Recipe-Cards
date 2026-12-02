@@ -152,8 +152,11 @@ final class CRC_Renderer {
 		$message = '';
 		$error = '';
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['crc_submit_recipe_nonce'] ) ) {
-			if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $_POST['crc_submit_recipe_nonce'] ) ), 'crc_submit_recipe' ) ) {
-				$error = __( 'Submission failed nonce check.', 'craft-recipe-cards' );
+			$submitted = sanitize_text_field( wp_unslash( (string) $_POST['crc_submit_recipe_nonce'] ) );
+			// Logged-in users get a real nonce. Visitors get a signed token that survives page caching.
+			$valid = is_user_logged_in() ? (bool) wp_verify_nonce( $submitted, 'crc_submit_recipe' ) : CRC_Token::verify( $submitted );
+			if ( ! $valid ) {
+				$error = __( 'This form has expired. Please reload the page and send it again.', 'craft-recipe-cards' );
 			} elseif ( ! empty( $_POST['crc_submit_website'] ) ) {
 				// Honeypot field was filled in: treat as a bot and pretend it worked.
 				$message = __( 'Submission received. It will appear once it has been moderated.', 'craft-recipe-cards' );
@@ -173,7 +176,9 @@ final class CRC_Renderer {
 			<?php if ( $message ) : ?><div class="notice notice-success"><p><?php echo esc_html( $message ); ?></p></div><?php endif; ?>
 			<?php if ( $error ) : ?><div class="notice notice-error"><p><?php echo esc_html( $error ); ?></p></div><?php endif; ?>
 			<form method="post">
-				<?php wp_nonce_field( 'crc_submit_recipe', 'crc_submit_recipe_nonce' ); ?>
+				<?php if ( is_user_logged_in() ) : wp_nonce_field( 'crc_submit_recipe', 'crc_submit_recipe_nonce' ); else : ?>
+					<input type="hidden" name="crc_submit_recipe_nonce" value="<?php echo esc_attr( CRC_Token::create() ); ?>" />
+				<?php endif; ?>
 				<p style="position:absolute;left:-9999px;" aria-hidden="true"><label><?php esc_html_e( 'Leave this field empty', 'craft-recipe-cards' ); ?> <input type="text" name="crc_submit_website" tabindex="-1" autocomplete="off"></label></p>
 				<p><label for="crc_submit_title"><strong><?php esc_html_e( 'Recipe title', 'craft-recipe-cards' ); ?></strong></label><br><input class="widefat" type="text" id="crc_submit_title" name="crc_submit_title" required></p>
 				<p><label for="crc_submit_craft"><strong><?php esc_html_e( 'Craft', 'craft-recipe-cards' ); ?></strong></label><br>
@@ -200,7 +205,7 @@ final class CRC_Renderer {
 		if ( '' === $title ) { return new \WP_Error( 'crc_submit_title', __( 'Title is required.', 'craft-recipe-cards' ) ); }
 
 		// Public form: allow a handful of submissions per address per hour.
-		$ip         = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$ip         = $this->client_ip();
 		$limit_key  = 'crc_sub_' . wp_hash( $ip );
 		$limit_used = (int) get_transient( $limit_key );
 		$limited    = ! current_user_can( 'manage_options' );
@@ -244,6 +249,17 @@ final class CRC_Renderer {
 		update_post_meta( $post_id, CRC_Meta::META_STEPS, $meta->sanitize_repeater_array( $steps, 'step', $allowed ) );
 		if ( $limited ) { set_transient( $limit_key, $limit_used + 1, HOUR_IN_SECONDS ); }
 		return $post_id;
+	}
+
+	/**
+	 * The address the rate limit counts against. Defaults to REMOTE_ADDR, which is the only value a
+	 * visitor can't fake. Behind a proxy or CDN that's the proxy's address, so everyone shares one
+	 * limit; if you trust your proxy's header, return it from this filter.
+	 */
+	private function client_ip(): string {
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$ip = (string) apply_filters( 'crc_client_ip', $ip );
+		return false !== filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '';
 	}
 
 	private function parse_submission_materials( string $text ): array {

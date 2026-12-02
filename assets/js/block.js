@@ -152,6 +152,12 @@
 							label: __('Show images', 'craft-recipe-cards'),
 							checked: !!attributes.image,
 							onChange: function (v) { setAttributes({ image: !!v }); }
+						}),
+						createElement(ToggleControl, {
+							label: __('Split into pages', 'craft-recipe-cards'),
+							help: __('Uses the number above as the page size and adds previous and next links.', 'craft-recipe-cards'),
+							checked: !!attributes.paginate,
+							onChange: function (v) { setAttributes({ paginate: !!v }); }
 						})
 					)
 				),

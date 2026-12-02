@@ -122,6 +122,13 @@ final class CRC_Collection {
 			foreach ( $this->recipe_material_ids( $recipe_id, $pref, $eq ) as $material_id ) {
 				if ( ! in_array( $material_id, $owned, true ) ) {
 					$uses[ $material_id ] = ( $uses[ $material_id ] ?? 0 ) + 1;
+					continue;
+				}
+				// Owned, but running low or empty still means a trip to the shop.
+				$status = CRC_Stock::effective( $mode, get_post_meta( $material_id, CRC_Stock::META, true ), $umap, (int) $material_id );
+				if ( CRC_Stock::needs_restock( $status ) ) {
+					$uses[ $material_id ]    = ( $uses[ $material_id ] ?? 0 ) + 1;
+					$restock[ $material_id ] = $status;
 				}
 			}
 		}
@@ -136,6 +143,9 @@ final class CRC_Collection {
 			$brands = wp_get_post_terms( $material_id, CRC_Taxonomies::TAX_BRAND, array( 'fields' => 'names' ) );
 			$label  = trim( implode( ' ', array_filter( array( implode( ', ', (array) $brands ), get_the_title( $material_id ) ) ) ) );
 			$out   .= '<li>' . esc_html( $label );
+			if ( isset( $restock[ $material_id ] ) ) {
+				$out .= ' <span class="crc-note">' . esc_html( '(' . strtolower( CRC_Stock::label( $restock[ $material_id ] ) ) . ')' ) . '</span>';
+			}
 			if ( $count > 1 ) {
 				$out .= ' <span class="crc-note">' . esc_html( sprintf( __( 'used in %d recipes', 'craft-recipe-cards' ), $count ) ) . '</span>';
 			}

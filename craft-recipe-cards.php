@@ -3,7 +3,7 @@
  * Plugin Name: Craft Recipe Cards
  * Plugin URI: https://github.com/TABARC-Code/
  * Description: Show off what you make. Craft recipe cards for cooking, resin, etching, soap, ceramics, yarn and more, with amounts, scaling, timings, safety notes and shop links.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: TABARC-Code
  * Author URI: https://github.com/TABARC-Code/
  * License: GPLv3
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /**
  * Plugin constants.
  */
-define( 'CRC_VERSION', '1.3.0' );
+define( 'CRC_VERSION', '1.4.0' );
 define( 'CRC_FILE', __FILE__ );
 define( 'CRC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CRC_URL', plugin_dir_url( __FILE__ ) );
@@ -34,6 +34,7 @@ require_once CRC_DIR . 'includes/class-crc-listing.php';
 require_once CRC_DIR . 'includes/class-crc-block.php';
 require_once CRC_DIR . 'includes/class-crc-taxonomies.php';
 require_once CRC_DIR . 'includes/class-crc-stock.php';
+require_once CRC_DIR . 'includes/class-crc-token.php';
 require_once CRC_DIR . 'includes/class-crc-material-library.php';
 require_once CRC_DIR . 'includes/class-crc-equivalents.php';
 require_once CRC_DIR . 'includes/class-crc-collection.php';

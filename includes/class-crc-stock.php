@@ -115,6 +115,46 @@ final class CRC_Stock {
 		return $out;
 	}
 
+	/**
+	 * Site to per-user: fill one user's map from the shared shelf, for the materials they own.
+	 * Anything the user has already set is left alone, and ok isn't stored.
+	 *
+	 * @param mixed             $existing    The user's current map.
+	 * @param int[]             $owned       Material IDs the user owns.
+	 * @param array<int,string> $site_stock  material ID => status on the shared shelf.
+	 * @return array<int,string>
+	 */
+	public static function seed_user_map( $existing, array $owned, array $site_stock ): array {
+		$map = self::sanitize_user_map( $existing );
+		foreach ( $owned as $id ) {
+			$id = absint( $id );
+			if ( $id <= 0 || isset( $map[ $id ] ) ) { continue; }
+			$st = self::normalise( $site_stock[ $id ] ?? '' );
+			if ( self::OK !== $st ) { $map[ $id ] = $st; }
+		}
+		return self::sanitize_user_map( $map );
+	}
+
+	/**
+	 * Per-user to site: which materials should change on the shared shelf, taken from one user's map.
+	 * Materials the user doesn't mention are not touched. A material the user owns and hasn't marked
+	 * counts as ok for them, so it is set back to ok.
+	 *
+	 * @param mixed $user_map material ID => status.
+	 * @param int[] $owned    Material IDs the user owns.
+	 * @return array<int,string>
+	 */
+	public static function site_changes_from_user( $user_map, array $owned ): array {
+		$map = self::sanitize_user_map( $user_map );
+		$out = array();
+		foreach ( $owned as $id ) {
+			$id = absint( $id );
+			if ( $id > 0 ) { $out[ $id ] = $map[ $id ] ?? self::OK; }
+		}
+		foreach ( $map as $id => $st ) { $out[ $id ] = $st; }
+		return $out;
+	}
+
 	public static function label( string $status ): string {
 		$all = self::statuses();
 		return $all[ self::normalise( $status ) ];

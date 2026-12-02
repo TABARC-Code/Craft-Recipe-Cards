@@ -227,6 +227,9 @@ final class CRC_Plugin {
 			} elseif ( 'recreate_safety' === $action ) {
 				$page_id = CRC_Safety::ensure_page();
 				$msg     = $page_id > 0 ? __( 'Safety information page is in place. It is a draft until you review and publish it.', 'craft-recipe-cards' ) : __( 'Could not create the safety page.', 'craft-recipe-cards' );
+			} elseif ( 'save_uninstall' === $action ) {
+				update_option( 'crc_delete_on_uninstall', empty( $_POST['crc_delete_on_uninstall'] ) ? 0 : 1, false );
+				$msg = __( 'Uninstall setting saved.', 'craft-recipe-cards' );
 			} elseif ( 'import_json' === $action ) {
 				$result = $this->tools_import_json();
 				if ( is_wp_error( $result ) ) {
@@ -272,6 +275,15 @@ final class CRC_Plugin {
 						<?php esc_html_e( 'Create safety page if missing', 'craft-recipe-cards' ); ?>
 					</button>
 				</p>
+
+				<hr />
+
+				<h2><?php esc_html_e( 'When the plugin is deleted', 'craft-recipe-cards' ); ?></h2>
+				<p>
+					<label><input type="checkbox" name="crc_delete_on_uninstall" value="1" <?php checked( (bool) get_option( 'crc_delete_on_uninstall' ) ); ?> /> <?php esc_html_e( 'Delete all recipes, library materials, equivalents, terms and per-user data when the plugin is deleted.', 'craft-recipe-cards' ); ?></label><br />
+					<span class="description"><?php esc_html_e( 'Off by default, so deleting the plugin leaves your recipes where they are. Export JSON first if you are in any doubt.', 'craft-recipe-cards' ); ?></span>
+				</p>
+				<p><button class="button" name="crc_action" value="save_uninstall" type="submit"><?php esc_html_e( 'Save', 'craft-recipe-cards' ); ?></button></p>
 
 				<hr />
 

@@ -30,7 +30,11 @@ const cfg = { batchSize: 4, rows: [
 eq('doubling', run(cfg, 8), ['Flour: 400 g', 'Hardener: 50 parts', 'Wet: Oil: 2.67 ml']);
 eq('same size', run(cfg, 4), ['Flour: 200 g', 'Hardener: 50 parts', 'Wet: Oil: 1.33 ml']);
 eq('zero rejected', run(cfg, 0), 'RANGE');
-eq('fraction rejected', run(cfg, 2.5), 'RANGE');
+eq('fraction accepted', run(cfg, 2), ['Flour: 100 g', 'Hardener: 50 parts', 'Wet: Oil: 0.67 ml']);
+eq('half a batch of decimals', run(cfg, 2.5), ['Flour: 125 g', 'Hardener: 50 parts', 'Wet: Oil: 0.83 ml']);
+eq('decimal comma accepted', run(cfg, '2,5'), ['Flour: 125 g', 'Hardener: 50 parts', 'Wet: Oil: 0.83 ml']);
+eq('below minimum rejected', run(cfg, 0.001), 'RANGE');
+eq('junk rejected', run(cfg, 'abc'), 'RANGE');
 eq('too big rejected', run(cfg, 100001), 'RANGE');
 eq('empty rejected', run(cfg, ''), 'RANGE');
 eq('missing batchSize defaults to 1', run({ rows: [{ label: 'X', amount: 3, unitLabel: 'g' }] }, 2), ['X: 6 g']);

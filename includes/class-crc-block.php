@@ -59,6 +59,7 @@ final class CRC_Block {
 					'orderby' => array( 'type' => 'string',  'default' => 'date' ),
 					'order'   => array( 'type' => 'string',  'default' => 'DESC' ),
 					'image'   => array( 'type' => 'boolean', 'default' => true ),
+					'paginate' => array( 'type' => 'boolean', 'default' => false ),
 				),
 				'render_callback' => array( $this, 'render_list' ),
 			)

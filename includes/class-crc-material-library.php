@@ -307,8 +307,10 @@ final class CRC_Material_Library {
 				'title'          => $title,
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
-				'meta_key'       => self::META_CODE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_value'     => $code, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				// A material that never had a code saved has no meta row at all, so "no code" has to match that too.
+				'meta_query'     => '' === $code // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+					? array( 'relation' => 'OR', array( 'key' => self::META_CODE, 'compare' => 'NOT EXISTS' ), array( 'key' => self::META_CODE, 'value' => '' ) )
+					: array( array( 'key' => self::META_CODE, 'value' => $code ) ),
 			) );
 
 			if ( ! empty( $existing ) ) {
@@ -339,6 +341,51 @@ final class CRC_Material_Library {
 		return array( 'created' => $created, 'updated' => $updated, 'unrecognised' => $unrec );
 	}
 
+	/**
+	 * Seed every user's own stock from the shared shelf. Capped so a huge site can't hang the request.
+	 */
+	private function copy_site_stock_to_users(): int {
+		$users = get_users( array(
+			'meta_key' => CRC_Collection::USER_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'fields'   => 'ID',
+			'number'   => 1000,
+		) );
+		$count = 0;
+		foreach ( $users as $user_id ) {
+			$owned = CRC_Collection::get_owned( (int) $user_id );
+			if ( empty( $owned ) ) { continue; }
+			$site = array();
+			foreach ( $owned as $id ) {
+				$site[ $id ] = CRC_Stock::normalise( get_post_meta( $id, CRC_Stock::META, true ) );
+			}
+			$before = get_user_meta( (int) $user_id, CRC_Stock::USER_META, true );
+			$after  = CRC_Stock::seed_user_map( $before, $owned, $site );
+			if ( $after !== CRC_Stock::sanitize_user_map( $before ) ) {
+				update_user_meta( (int) $user_id, CRC_Stock::USER_META, $after );
+				$count += count( $after ) - count( CRC_Stock::sanitize_user_map( $before ) );
+			}
+		}
+		return max( 0, $count );
+	}
+
+	/**
+	 * The current admin's own stock becomes the shared stock.
+	 */
+	private function copy_admin_stock_to_site(): int {
+		$user_id = get_current_user_id();
+		$changes = CRC_Stock::site_changes_from_user(
+			get_user_meta( $user_id, CRC_Stock::USER_META, true ),
+			CRC_Collection::get_owned( $user_id )
+		);
+		$count = 0;
+		foreach ( $changes as $id => $status ) {
+			if ( self::CPT !== get_post_type( (int) $id ) ) { continue; }
+			update_post_meta( (int) $id, CRC_Stock::META, $status );
+			++$count;
+		}
+		return $count;
+	}
+
 	public function render_csv_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) { return; }
 
@@ -347,8 +394,14 @@ final class CRC_Material_Library {
 		$action = isset( $_POST['crc_action'] ) ? sanitize_key( wp_unslash( (string) $_POST['crc_action'] ) ) : '';
 		if ( 'save_stock_mode' === $action && check_admin_referer( 'crc_materials_csv', 'crc_materials_csv_nonce' ) ) {
 			$mode = isset( $_POST['crc_stock_mode'] ) ? CRC_Stock::normalise_mode( sanitize_key( wp_unslash( (string) $_POST['crc_stock_mode'] ) ) ) : CRC_Stock::MODE_SITE;
+			$prev = CRC_Stock::normalise_mode( get_option( CRC_Stock::OPTION_MODE, CRC_Stock::MODE_SITE ) );
 			update_option( CRC_Stock::OPTION_MODE, $mode, false );
 			$msg = __( 'Stock setting saved.', 'craft-recipe-cards' );
+			if ( $prev !== $mode && ! empty( $_POST['crc_copy_stock'] ) ) {
+				$copied = CRC_Stock::MODE_USER === $mode ? $this->copy_site_stock_to_users() : $this->copy_admin_stock_to_site();
+				/* translators: %d: number of records copied. */
+				$msg .= ' ' . sprintf( _n( 'Copied %d stock record across.', 'Copied %d stock records across.', $copied, 'craft-recipe-cards' ), $copied );
+			}
 		}
 		if ( 'import_materials_csv' === $action && check_admin_referer( 'crc_materials_csv', 'crc_materials_csv_nonce' ) ) {
 			$csv    = isset( $_POST['crc_materials_csv'] ) ? wp_unslash( (string) $_POST['crc_materials_csv'] ) : '';
@@ -377,6 +430,10 @@ final class CRC_Material_Library {
 				<p>
 					<label><input type="radio" name="crc_stock_mode" value="site" <?php checked( $mode, 'site' ); ?> /> <?php esc_html_e( 'One shared shelf: the stock on each material applies to everyone (suits a single crafter).', 'craft-recipe-cards' ); ?></label><br />
 					<label><input type="radio" name="crc_stock_mode" value="user" <?php checked( $mode, 'user' ); ?> /> <?php esc_html_e( 'Per user: each person sets their own stock on their profile page. The CSV and material stock field are then ignored for shopping lists.', 'craft-recipe-cards' ); ?></label>
+				</p>
+				<p>
+					<label><input type="checkbox" name="crc_copy_stock" value="1" /> <?php esc_html_e( 'When I change the mode, copy the current stock across.', 'craft-recipe-cards' ); ?></label><br />
+					<span class="description"><?php esc_html_e( 'Shared to per user: each person gets the shared stock for the materials they own, without overwriting anything they already set. Per user to shared: your own stock (you, the person saving this) becomes the shared stock, since there is no single answer on a multi-user site. Only does anything if the mode actually changes. Nothing is deleted either way.', 'craft-recipe-cards' ); ?></span>
 				</p>
 				<button class="button" name="crc_action" value="save_stock_mode" type="submit"><?php esc_html_e( 'Save', 'craft-recipe-cards' ); ?></button>
 			</form>

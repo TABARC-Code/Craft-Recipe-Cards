@@ -4,7 +4,7 @@ Tags: recipes, crafts, resin, cooking, how-to
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -32,6 +32,14 @@ The safety block is a prompt, not a guarantee. Always follow the manufacturer's 
 4. Add recipes under Craft Recipes.
 
 == Changelog ==
+
+= 1.4.0 =
+* The calculator accepts decimals.
+* Fixed: the shopping list now really includes owned materials that are low or empty (it was meant to since 1.2.0). The recipe card's own shopping list does too.
+* Optional copy of stock across when switching between shared and per-user stock.
+* Deleting the plugin keeps your data unless you tick the new option on the Tools page.
+* The public submission form works behind page caching. New filters: crc_client_ip and crc_max_pending_submissions.
+* Recipe list: paginate="1". CSV import no longer duplicates materials that never had a code.
 
 = 1.3.0 =
 * Security hardening: length limits on recipe fields and CSV imports, step images must be real attachments, a ceiling on pending public submissions, equivalents only between library materials, and stricter hex colour and number checks.

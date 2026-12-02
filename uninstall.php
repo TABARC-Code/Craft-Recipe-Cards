@@ -5,6 +5,10 @@
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) { exit; }
 
+// Deleting a plugin shouldn't quietly delete every recipe you wrote. Data goes only if you ticked
+// "Delete all data when the plugin is deleted" on the Tools page first.
+if ( ! get_option( 'crc_delete_on_uninstall' ) ) { return; }
+
 
 // Delete posts we own.
 $post_types = array( 'crc_recipe', 'crc_material' );
@@ -36,3 +40,13 @@ delete_option( 'crc_cache_salt' );
 delete_option( 'crc_safety_page_id' );
 delete_option( 'crc_safety_notice_off' );
 delete_option( 'crc_stock_mode' );
+delete_option( 'crc_delete_on_uninstall' );
+
+// Taxonomies aren't registered while uninstalling, so register them just long enough to remove their terms.
+foreach ( array( 'crc_brand', 'crc_range', 'crc_style', 'crc_technique', 'crc_craft' ) as $taxonomy ) {
+	if ( ! taxonomy_exists( $taxonomy ) ) { register_taxonomy( $taxonomy, array() ); }
+	$term_ids = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => false, 'fields' => 'ids' ) );
+	if ( is_array( $term_ids ) ) {
+		foreach ( $term_ids as $term_id ) { wp_delete_term( (int) $term_id, $taxonomy ); }
+	}
+}

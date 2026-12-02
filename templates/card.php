@@ -120,7 +120,7 @@ foreach ( $steps as $idx => $step ) {
 			<div class="crc-calculator__controls">
 				<label>
 					<span><?php echo esc_html( sprintf( __( 'Makes (%s)', 'craft-recipe-cards' ), $yield_label ) ); ?></span>
-					<input type="number" min="1" max="100000" step="1" class="crc-calculator__input" value="<?php echo esc_attr( (string) $batch_size ); ?>" inputmode="numeric" aria-describedby="crc-calc-help-<?php echo esc_attr( (string) $post->ID ); ?>" />
+					<input type="number" min="0.01" max="100000" step="any" class="crc-calculator__input" value="<?php echo esc_attr( (string) $batch_size ); ?>" inputmode="decimal" aria-describedby="crc-calc-help-<?php echo esc_attr( (string) $post->ID ); ?>" />
 				</label>
 				<div class="crc-calculator__assumption"><?php esc_html_e( 'Quantities are estimates. Real life has waste and rounding.', 'craft-recipe-cards' ); ?></div>
 			</div>
@@ -169,7 +169,19 @@ foreach ( $steps as $idx => $step ) {
 									}
 									?>
 									<?php if ( ! empty( $material['resolved_id'] ) ) : ?>
-										<label class="crc-owned"><input type="checkbox" class="crc-owned__toggle" data-material-id="<?php echo esc_attr( (string) $material['resolved_id'] ); ?>" data-label="<?php echo esc_attr( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?>" data-covered="<?php echo esc_attr( $covered_by ); ?>" <?php checked( in_array( (int) $material['resolved_id'], $owned_ids, true ) ); ?> /> <?php esc_html_e( 'I own this', 'craft-recipe-cards' ); ?><span class="crc-sr">: <?php echo esc_html( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?></span></label>
+										<?php
+										// Stock status for this viewer, so owned-but-running-low shows up on the card's shopping list too.
+										$stock_now = '';
+										if ( is_user_logged_in() ) {
+											$stock_now = \CraftRecipeCards\CRC_Stock::effective(
+												\CraftRecipeCards\CRC_Stock::normalise_mode( get_option( \CraftRecipeCards\CRC_Stock::OPTION_MODE, \CraftRecipeCards\CRC_Stock::MODE_SITE ) ),
+												get_post_meta( (int) $material['resolved_id'], \CraftRecipeCards\CRC_Stock::META, true ),
+												get_user_meta( get_current_user_id(), \CraftRecipeCards\CRC_Stock::USER_META, true ),
+												(int) $material['resolved_id']
+											);
+										}
+										?>
+										<label class="crc-owned"><input type="checkbox" class="crc-owned__toggle" data-material-id="<?php echo esc_attr( (string) $material['resolved_id'] ); ?>" data-label="<?php echo esc_attr( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?>" data-covered="<?php echo esc_attr( $covered_by ); ?>" data-stock="<?php echo esc_attr( $stock_now ); ?>" <?php checked( in_array( (int) $material['resolved_id'], $owned_ids, true ) ); ?> /> <?php esc_html_e( 'I own this', 'craft-recipe-cards' ); ?><span class="crc-sr">: <?php echo esc_html( '' !== $label ? $label : __( 'Unnamed material', 'craft-recipe-cards' ) ); ?></span></label>
 										<?php if ( '' !== $covered_by ) : ?><span class="crc-note"><?php echo esc_html( sprintf( __( 'You own an equivalent: %s', 'craft-recipe-cards' ), $covered_by ) ); ?></span><?php endif; ?>
 									<?php endif; ?>
 									<?php $role_pill = $use_areas ? trim( (string) ( $material['role'] ?? '' ) ) : ''; ?>
@@ -268,12 +280,14 @@ foreach ( $steps as $idx => $step ) {
 			'copiedMaterials'    => __( 'Copied materials.', 'craft-recipe-cards' ),
 			'copiedSteps'     => __( 'Copied steps.', 'craft-recipe-cards' ),
 			'copyFailed'      => __( 'Copy failed.', 'craft-recipe-cards' ),
-			'rangeError'      => __( 'Enter a whole number between 1 and 100,000.', 'craft-recipe-cards' ),
+			'rangeError'      => __( 'Enter a number between 0.01 and 100,000.', 'craft-recipe-cards' ),
 			'ownedSummary'    => __( '%1$d of %2$d linked materials owned.', 'craft-recipe-cards' ),
 			'allOwned'        => __( 'You own every linked material.', 'craft-recipe-cards' ),
 			'copiedShopping'  => __( 'Copied shopping list.', 'craft-recipe-cards' ),
 			'saveFailed'      => __( 'Could not save that change.', 'craft-recipe-cards' ),
 			'haveEquivalent'  => __( 'you own an equivalent: %s', 'craft-recipe-cards' ),
+			'stockLow'        => __( 'running low', 'craft-recipe-cards' ),
+			'stockEmpty'      => __( 'empty', 'craft-recipe-cards' ),
 		), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?>;
 		function setStatus(msg){ if(status){ status.textContent = msg; setTimeout(function(){ if(status.textContent===msg){ status.textContent=''; } }, 1800); } }
 		function copyText(text){
@@ -334,7 +348,11 @@ foreach ( $steps as $idx => $step ) {
 				var id = t.getAttribute('data-material-id');
 				if (seen[id]) return;
 				seen[id] = 1; total++;
-				if (t.checked) { have++; } else {
+				if (t.checked) {
+					have++;
+					var st = t.getAttribute('data-stock');
+					if (st === 'low' || st === 'empty') { need.push((t.getAttribute('data-label') || ('#' + id)) + ' (' + (st === 'low' ? i18n.stockLow : i18n.stockEmpty) + ')'); }
+				} else {
 					var covered = t.getAttribute('data-covered');
 					need.push((t.getAttribute('data-label') || ('#' + id)) + (covered ? ' (' + i18n.haveEquivalent.replace('%s', covered) + ')' : ''));
 				}
@@ -376,7 +394,7 @@ foreach ( $steps as $idx => $step ) {
 			var list = calcEl.querySelector('.crc-calculator__list');
 			function tidy(n){ return Math.round(n * 100) / 100; }
 			function render(){
-				var qty = Number(input.value); if (!Number.isSafeInteger(qty) || qty < 1 || qty > 100000) { if (input.setAttribute) { input.setAttribute('aria-invalid', 'true'); } list.textContent = i18n.rangeError; return; }
+				var qty = Number(String(input.value).replace(',', '.')); if (String(input.value).trim() === '' || !isFinite(qty) || qty < 0.01 || qty > 100000) { if (input.setAttribute) { input.setAttribute('aria-invalid', 'true'); } list.textContent = i18n.rangeError; return; }
 					if (input.removeAttribute) { input.removeAttribute('aria-invalid'); }
 				var ratio = qty / (config.batchSize || 1);
 				list.innerHTML = '';

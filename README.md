@@ -31,7 +31,7 @@ Copy the `craft-recipe-cards` folder into `wp-content/plugins/`, activate it, th
 |---|---|
 | `[craft_recipe id="123"]` | Full card |
 | `[craft_recipe_link id="123"]` | Compact card that links through, for blog posts |
-| `[craft_recipe_list craft="resin"]` | Grid of recipes. Optional: `craft` (a craft type key, or `all`), `limit` (1 to 48, default 12), `columns` (1 to 4), `orderby` (`date`, `title`, `modified`), `order` (`ASC` or `DESC`), `image` (`0` hides images). Published recipes only. |
+| `[craft_recipe_list craft="resin"]` | Grid of recipes. Optional: `craft` (a craft type key, or `all`), `limit` (1 to 48, default 12), `columns` (1 to 4), `orderby` (`date`, `title`, `modified`), `order` (`ASC` or `DESC`), `image` (`0` hides images), `paginate` (`1` splits it into pages, `limit` being the page size). Published recipes only. |
 | `[craft_safety]` | A link to the safety page. It does not paste the page text in. |
 | `[craft_recipe_submit]` | The public submission form. Submissions land as pending, so nothing appears until you approve it. |
 | `[craft_recipes_ready]` | Logged-in readers only: recipes they can make from the materials they've marked as owned. |
@@ -64,7 +64,7 @@ Developers can add or change types with the `crc_craft_types` filter.
 
 Library materials can carry a stock status: in stock, running low, or empty. Under **Craft Recipes → Material CSV** you can export the library, edit it in a spreadsheet, and paste it back. The header row needs `title`; `brand`, `range`, `code`, `hex` and `stock` are optional, and `stock` is `ok`, `low` or `empty`. A row matching an existing title and code updates that material, and imports stop at 1000 rows.
 
-The same page has a stock mode setting. **Shared** (the default) means one shelf for the whole site, which suits a single maker. **Per user** means each person sets their own stock on their profile page. Switching between them doesn't copy anything across, so pick one before you start filling it in.
+The same page has a stock mode setting. **Shared** (the default) means one shelf for the whole site, which suits a single maker. **Per user** means each person sets their own stock on their profile page. Switching between them doesn't copy anything unless you tick "copy the current stock across" on the same page. Shared to per user gives each person the shared stock for the materials they own, without overwriting anything they've already set. Per user to shared takes the stock of whoever is saving the setting, because there's no single right answer on a multi-user site. Nothing is deleted either way.
 
 ## Tools page and REST endpoints
 
@@ -93,11 +93,14 @@ I am not a chemist, a solicitor, or your mother. The safety block is a prompt to
 - Unit conversion between systems is not done. Amounts scale, they do not convert.
 - Amounts are stored per recipe yield. If you change the yield later, check the amounts too.
 - Not tested on multisite.
-- Scaling takes whole numbers only (1 to 100000), so you can't ask for 2.5 servings.
+- Scaling accepts any number from 0.01 to 100000, decimals included. Amounts are rounded to two places for display.
 - Units that aren't recognised quietly become `pcs`. Common spellings like grams and tablespoon are understood, but the list is mine and isn't exhaustive.
-- The submission form uses a nonce. On a site with aggressive page caching the nonce can go stale, so exclude the form's page from the cache.
-- The submission rate limit (five an hour) goes by the visitor's address. Behind a proxy that doesn't pass the real address, everyone shares one limit.
-- `[craft_recipe_list]` has no pagination yet. It shows up to 48.
+- The submission form gives visitors a signed token that lasts a week, so it survives page caching; logged-in users get a normal nonce, so keep the logged-in version out of the cache. A form older than a week asks for a reload.
+- The submission rate limit (five an hour) goes by the visitor's address (`REMOTE_ADDR`). Behind a proxy or CDN everyone shares one limit. If you trust your proxy's header, return the real address from the `crc_client_ip` filter. Don't trust `X-Forwarded-For` blindly; anyone can send one.
+- Public submissions stop at 200 waiting for moderation (filter `crc_max_pending_submissions`). The check isn't atomic, so a burst can overshoot it by a few.
+- `[craft_recipe_list]` shows up to 48 at a time; add `paginate="1"` to split it into pages with previous and next links.
+- Unrecognised units are warned about in the recipe editor only. JSON import, the public form and REST writes still fall back to `pcs` quietly.
+- The step name "Step N" inside the structured data (JSON-LD) isn't translated, on purpose: search engines get it in English.
 - Everything so far has been checked with cut-down stubs and by reading the code, not on a live WordPress install. `docs/SECURITY.md` has the details, and `docs/TESTING.md` will have the manual checklist.
 
 ## Licence
@@ -112,6 +115,7 @@ No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/sca
 
 ## Changelog
 
+- **1.4.0** — The calculator takes decimals (2.5 servings, finally). Fixed the shopping list: low and empty stock was supposed to count since 1.2.0 and didn't, because I never wired it up. It now does, on the `[craft_shopping_list]` shortcode and on the card's own list. Tick-box to copy stock across when you switch stock mode. Deleting the plugin no longer deletes your recipes unless you opt in on the Tools page (and it now removes the terms too). The submission form survives page caching, `crc_client_ip` filter for proxies, `paginate="1"` on the recipe list, and CSV import stops duplicating materials that never had a code.
 - **1.3.0** — Hardening pass. Length limits on recipe fields and CSV rows, step images have to be real attachments, public submissions stop when 200 are already waiting for moderation (filter: `crc_max_pending_submissions`), equivalents only link library materials, and the hex and number checks no longer let a trailing newline through. Nothing was exploitable that I could find, but "nothing I could find" isn't a guarantee.
 - **1.2.5** — Unrecognised units now get a warning in the editor, rather than quietly turning into "pcs" and hoping you wouldn't notice.
 - **1.2.4** — CSV import tells you which stock values it couldn't read, rather than quietly shrugging and calling them in stock.

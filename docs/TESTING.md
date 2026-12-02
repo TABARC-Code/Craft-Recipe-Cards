@@ -25,7 +25,7 @@ Use a throwaway site, WordPress 6.0 or newer, PHP 7.4 or newer. Have three accou
 
 - [ ] `[craft_recipe id="N"]` shows the full card.
 - [ ] Change the yield. Weights and volumes scale; parts and per cent do not.
-- [ ] Try the edges: 1, 100000, 0, a negative number, 2.5, and empty. Whole numbers from 1 to 100000 are accepted by design; the rest should be refused with a message, not break the page.
+- [ ] Try the edges: 0.01, 2.5, 100000, 0, a negative number, 100001, text, and empty. 0.01 to 100000 (decimals included) is accepted; the rest should be refused with a message, not break the page.
 - [ ] Shop links open in a new tab, are marked `sponsored nofollow noopener` (view source), and the disclosure appears only when links are present.
 - [ ] Print view works and looks sensible on paper or print preview.
 - [ ] View page source: HowTo JSON-LD is present and valid (Google's Rich Results Test works for this).
@@ -52,7 +52,9 @@ Use a throwaway site, WordPress 6.0 or newer, PHP 7.4 or newer. Have three accou
 - [ ] Material CSV: export, edit in a spreadsheet, paste back. Matching title plus code updates the row; a new row creates one.
 - [ ] CSV edge cases: stock typo (becomes "ok", known), a header-only paste, more than 1000 rows (should be refused), stray quotes and commas in titles.
 - [ ] Stock mode **Shared**: set a material to low and empty, check `[craft_shopping_list ids="N"]` as a logged-in reader who owns it. Low and empty should be listed as needed.
-- [ ] Stock mode **Per user**: set stock on your own profile page. Another user's stock must not affect yours. Switching mode does not copy anything across.
+- [ ] Stock mode **Per user**: set stock on your own profile page. Another user's stock must not affect yours. Switching mode copies nothing unless the "copy the current stock across" box is ticked.
+- [ ] Tick that box while switching Shared to Per user: each owner of a material marked low gets it marked low on their profile, anything they'd already set is untouched. Switch back with it ticked: your own stock becomes the shared stock.
+- [ ] On a recipe card, as a logged-in reader, tick "I own this" on a material marked low: the card's shopping list shows it with "(running low)".
 - [ ] Logged out, `[craft_shopping_list]` and `[craft_recipes_ready]` ask the reader to log in.
 - [ ] "I own this" ticks save, survive a reload, and need a logged-in user.
 
@@ -62,7 +64,7 @@ Use a throwaway site, WordPress 6.0 or newer, PHP 7.4 or newer. Have three accou
 - [ ] Submit one: it lands as **pending**, not published.
 - [ ] Links in the text are rejected.
 - [ ] Sixth submission within an hour from the same address is refused (administrators are exempt).
-- [ ] Page caching: with a caching plugin on, load the form, wait past the nonce lifetime, submit. Expect failure; this is the known limit, so exclude the page from the cache.
+- [ ] Page caching: with a caching plugin on, load the form, wait past the nonce lifetime, submit. Visitors get a signed token that lasts a week, so it should still work. Logged in, the nonce applies instead, so keep logged-in views out of the cache. After a week, expect "This form has expired" rather than a silent failure.
 
 ## 8. Permissions
 
@@ -89,8 +91,9 @@ Use a throwaway site, WordPress 6.0 or newer, PHP 7.4 or newer. Have three accou
 
 Do this last, on the throwaway site.
 
-- [ ] Delete the plugin from the Plugins screen.
-- [ ] Recipes and library materials are gone, the equivalents table is dropped, and the `crc_*` options and the `_crc_*` user meta are removed (including stock mode and per-user stock as of 1.2.3).
+- [ ] First delete with the Tools page option "Delete all recipes..." **unticked**: recipes and materials must still be there afterwards.
+- [ ] Reinstall, tick the option, save, then delete the plugin from the Plugins screen.
+- [ ] Recipes and library materials are gone, the equivalents table is dropped, and the `crc_*` options and the `_crc_*` user meta are removed (including stock mode and per-user stock as of 1.2.3), and the craft, brand and range terms.
 - [ ] The Craft Safety Information page is left alone, on purpose.
 
 ## 12. Housekeeping

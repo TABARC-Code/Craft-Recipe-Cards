@@ -103,3 +103,6 @@ button.crc-pill:hover { background: #f0f0f0; }
 @media (prefers-reduced-motion: reduce) {
   .crc-link-card { transition: none; }
 }
+.crc-pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 12px 0 18px; }
+.crc-pager a { text-decoration: underline; }
+.crc-pager a:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }

@@ -7,6 +7,7 @@ require dirname( __DIR__ ) . '/includes/class-crc-meta.php';
 require dirname( __DIR__ ) . '/includes/class-crc-listing.php';
 require dirname( __DIR__ ) . '/includes/class-crc-stock.php';
 require dirname( __DIR__ ) . '/includes/class-crc-schema.php';
+require dirname( __DIR__ ) . '/includes/class-crc-token.php';
 
 use CraftRecipeCards\CRC_Crafts;
 use CraftRecipeCards\CRC_Safety;
@@ -14,6 +15,7 @@ use CraftRecipeCards\CRC_Meta;
 use CraftRecipeCards\CRC_Listing;
 use CraftRecipeCards\CRC_Stock;
 use CraftRecipeCards\CRC_Schema;
+use CraftRecipeCards\CRC_Token;
 
 $fails = 0; $count = 0;
 function check( $label, $actual, $expected ) {
@@ -180,6 +182,30 @@ check( 'minutes 1h 30m', $sc->minutes_from_text( '1h 30m' ), 90 );
 check( 'minutes with words', $sc->minutes_from_text( '2 hours then 15 mins' ), 135 );
 check( 'minutes none', $sc->minutes_from_text( 'overnight' ), 0 );
 check( 'minutes huge figure does not overflow', $sc->minutes_from_text( '99999999999999999999999 h' ) > 0, true );
+
+// Copy stock across when the mode changes
+check( 'seed fills owned non-ok', CRC_Stock::seed_user_map( array(), array( 5, 6, 7 ), array( 5 => 'low', 6 => 'ok', 7 => 'empty', 9 => 'low' ) ), array( 5 => 'low', 7 => 'empty' ) );
+check( 'seed keeps what the user already set', CRC_Stock::seed_user_map( array( 5 => 'empty' ), array( 5 ), array( 5 => 'low' ) ), array( 5 => 'empty' ) );
+check( 'seed ignores unowned', CRC_Stock::seed_user_map( array(), array(), array( 5 => 'low' ) ), array() );
+check( 'site changes: unmarked owned goes to ok', CRC_Stock::site_changes_from_user( array( 5 => 'low' ), array( 5, 6 ) ), array( 5 => 'low', 6 => 'ok' ) );
+check( 'site changes: junk map', CRC_Stock::site_changes_from_user( 'x', array() ), array() );
+
+// Submission token
+$tk = CRC_Token::create( 1000000 );
+check( 'token fresh ok', CRC_Token::verify( $tk, 1000100 ), true );
+check( 'token survives a few days of page cache', CRC_Token::verify( $tk, 1000000 + 3 * 86400 ), true );
+check( 'token expires', CRC_Token::verify( $tk, 1000000 + 8 * 86400 ), false );
+check( 'token from the future rejected', CRC_Token::verify( CRC_Token::create( 2000000 ), 1000000 ), false );
+check( 'token tampered time rejected', CRC_Token::verify( '1000001.' . substr( $tk, strpos( $tk, '.' ) + 1 ), 1000100 ), false );
+check( 'token junk rejected', CRC_Token::verify( 'abc', 1000100 ), false );
+check( 'token empty rejected', CRC_Token::verify( '', 1000100 ), false );
+check( 'token non string rejected', CRC_Token::verify( array( 1 ), 1000100 ), false );
+check( 'token with newline rejected', CRC_Token::verify( $tk . "\n", 1000100 ), false );
+
+$a = CRC_Listing::parse_args( array( 'paginate' => 'yes' ) );
+check( 'list paginate on', $a['paginate'], true );
+check( 'list paginate default off', CRC_Listing::parse_args( array() )['paginate'], false );
+check( 'list paginate junk off', CRC_Listing::parse_args( array( 'paginate' => 'banana' ) )['paginate'], false );
 
 echo "$count checks, $fails failed\n";
 exit( $fails ? 1 : 0 );

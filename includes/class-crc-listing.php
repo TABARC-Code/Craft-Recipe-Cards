@@ -5,11 +5,14 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
  * Archive-style grid of recipes, optionally limited to one craft type.
- * Shortcode: [craft_recipe_list craft="resin" limit="12" columns="3" orderby="date" order="DESC" image="1"]
+ * Shortcode: [craft_recipe_list craft="resin" limit="12" columns="3" orderby="date" order="DESC" image="1" paginate="1"]
  */
 final class CRC_Listing {
 	private const MAX_LIMIT     = 48;
 	private const DEFAULT_LIMIT = 12;
+
+	/** Query variable for the page number. */
+	private const PAGE_VAR = 'crc_page';
 
 	public function register(): void {
 		add_shortcode( 'craft_recipe_list', array( $this, 'shortcode' ) );
@@ -20,7 +23,7 @@ final class CRC_Listing {
 	 * Unknown craft types are kept as-is (and flagged) rather than quietly listing everything.
 	 *
 	 * @param mixed $atts Raw shortcode or block attributes.
-	 * @return array{craft:string,valid:bool,limit:int,columns:int,orderby:string,order:string,image:bool}
+	 * @return array{craft:string,valid:bool,limit:int,columns:int,orderby:string,order:string,image:bool,paginate:bool}
 	 */
 	public static function parse_args( $atts ): array {
 		$atts = is_array( $atts ) ? $atts : array();
@@ -32,6 +35,7 @@ final class CRC_Listing {
 				'orderby' => 'date',
 				'order'   => 'DESC',
 				'image'   => 1,
+				'paginate' => 0,
 			),
 			$atts
 		);
@@ -54,6 +58,9 @@ final class CRC_Listing {
 		$image = $atts['image'];
 		$image = ! ( 0 === $image || '0' === $image || false === $image || 'false' === $image || 'no' === $image );
 
+		$paginate = $atts['paginate'];
+		$paginate = in_array( $paginate, array( 1, '1', true, 'true', 'yes' ), true );
+
 		return array(
 			'craft'   => $craft,
 			'valid'   => $valid,
@@ -62,6 +69,7 @@ final class CRC_Listing {
 			'orderby' => $orderby,
 			'order'   => $order,
 			'image'   => $image,
+			'paginate' => $paginate,
 		);
 	}
 
@@ -88,7 +96,7 @@ final class CRC_Listing {
 	 */
 	public function shortcode( $atts = array() ): string {
 		$atts = shortcode_atts(
-			array( 'craft' => '', 'limit' => self::DEFAULT_LIMIT, 'columns' => 3, 'orderby' => 'date', 'order' => 'DESC', 'image' => 1 ),
+			array( 'craft' => '', 'limit' => self::DEFAULT_LIMIT, 'columns' => 3, 'orderby' => 'date', 'order' => 'DESC', 'image' => 1, 'paginate' => 0 ),
 			is_array( $atts ) ? $atts : array(),
 			'craft_recipe_list'
 		);
@@ -107,10 +115,16 @@ final class CRC_Listing {
 			'posts_per_page'         => (int) $args['limit'],
 			'orderby'                => (string) $args['orderby'],
 			'order'                  => (string) $args['order'],
-			'no_found_rows'          => true,
+			'no_found_rows'          => empty( $args['paginate'] ),
 			'ignore_sticky_posts'    => true,
 			'update_post_term_cache' => false,
 		);
+		$page = 1;
+		if ( ! empty( $args['paginate'] ) ) {
+			// Read-only display setting, so no nonce: it only changes which page of results is shown.
+			$page                = isset( $_GET[ self::PAGE_VAR ] ) ? max( 1, min( 1000, absint( wp_unslash( $_GET[ self::PAGE_VAR ] ) ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$query_args['paged'] = $page;
+		}
 		$meta_query = self::meta_query_for( (string) $args['craft'] );
 		if ( ! empty( $meta_query ) ) { $query_args['meta_query'] = $meta_query; } // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 
@@ -125,8 +139,26 @@ final class CRC_Listing {
 			$out .= $this->render_item( $post, ! empty( $args['image'] ) );
 		}
 		$out .= '</ul>';
+		if ( ! empty( $args['paginate'] ) ) { $out .= $this->pager( $page, (int) $query->max_num_pages ); }
 		wp_reset_postdata();
 		return $out;
+	}
+
+	/**
+	 * Previous and next links. Plain links, so it works without JavaScript and in a cached page.
+	 */
+	private function pager( int $page, int $max ): string {
+		if ( $max < 2 ) { return ''; }
+		$out = '<nav class="crc-pager" aria-label="' . esc_attr__( 'Recipe pages', 'craft-recipe-cards' ) . '">';
+		if ( $page > 1 ) {
+			$out .= '<a class="crc-pager__prev" rel="prev" href="' . esc_url( add_query_arg( self::PAGE_VAR, $page - 1 ) ) . '">' . esc_html__( 'Previous', 'craft-recipe-cards' ) . '</a> ';
+		}
+		/* translators: 1: current page number, 2: total pages. */
+		$out .= '<span class="crc-pager__status">' . esc_html( sprintf( __( 'Page %1$d of %2$d', 'craft-recipe-cards' ), $page, $max ) ) . '</span>';
+		if ( $page < $max ) {
+			$out .= ' <a class="crc-pager__next" rel="next" href="' . esc_url( add_query_arg( self::PAGE_VAR, $page + 1 ) ) . '">' . esc_html__( 'Next', 'craft-recipe-cards' ) . '</a>';
+		}
+		return $out . '</nav>';
 	}
 
 	private function render_item( \WP_Post $post, bool $show_image ): string {
