@@ -6,12 +6,14 @@ require dirname( __DIR__ ) . '/includes/class-crc-safety.php';
 require dirname( __DIR__ ) . '/includes/class-crc-meta.php';
 require dirname( __DIR__ ) . '/includes/class-crc-listing.php';
 require dirname( __DIR__ ) . '/includes/class-crc-stock.php';
+require dirname( __DIR__ ) . '/includes/class-crc-schema.php';
 
 use CraftRecipeCards\CRC_Crafts;
 use CraftRecipeCards\CRC_Safety;
 use CraftRecipeCards\CRC_Meta;
 use CraftRecipeCards\CRC_Listing;
 use CraftRecipeCards\CRC_Stock;
+use CraftRecipeCards\CRC_Schema;
 
 $fails = 0; $count = 0;
 function check( $label, $actual, $expected ) {
@@ -155,6 +157,29 @@ check( 'csv empty input', CRC_Stock::parse_csv( '' ), null );
 $big = "title\n" . str_repeat( "x\n", 2500 );
 check( 'csv row cap', count( CRC_Stock::parse_csv( $big ) ), 1000 );
 check( 'csv multiline quoted cell', CRC_Stock::parse_csv( "title,code\n\"a\nb\",c\n" )[0]['title'], "a\nb" );
+
+// Length caps and step image validation
+$long = str_repeat( 'a', 900 );
+$cap  = $m->sanitize_repeater_array( array( array( 'name' => $long, 'notes' => $long, 'id' => $long ) ), 'material' );
+check( 'material name capped', strlen( $cap[0]['name'] ), 500 );
+check( 'material notes capped', strlen( $cap[0]['notes'] ), 500 );
+check( 'material id capped', strlen( $cap[0]['id'] ), 64 );
+$cs = $m->sanitize_repeater_array( array( array( 'title' => $long, 'body' => str_repeat( 'b', 12000 ), 'media_id' => '42' ), array( 'title' => 'Post id', 'media_id' => '7' ), array( 'title' => 'Junk', 'media_id' => 'abc' ) ), 'step' );
+check( 'step title capped', strlen( $cs[0]['title'] ), 500 );
+check( 'step body capped', strlen( $cs[0]['body'] ), 10000 );
+check( 'attachment id kept', $cs[0]['media_id'], '42' );
+check( 'non attachment id dropped', $cs[1]['media_id'], '' );
+check( 'junk media id dropped', $cs[2]['media_id'], '' );
+$mb = $m->sanitize_repeater_array( array( array( 'name' => str_repeat( 'é', 600 ) ) ), 'material' );
+check( 'multibyte cap keeps whole characters', mb_strlen( $mb[0]['name'] ), 500 );
+check( 'multibyte cap stays valid utf8', mb_check_encoding( $mb[0]['name'], 'UTF-8' ), true );
+
+// CRC_Schema::minutes_from_text
+$sc = new CRC_Schema();
+check( 'minutes 1h 30m', $sc->minutes_from_text( '1h 30m' ), 90 );
+check( 'minutes with words', $sc->minutes_from_text( '2 hours then 15 mins' ), 135 );
+check( 'minutes none', $sc->minutes_from_text( 'overnight' ), 0 );
+check( 'minutes huge figure does not overflow', $sc->minutes_from_text( '99999999999999999999999 h' ) > 0, true );
 
 echo "$count checks, $fails failed\n";
 exit( $fails ? 1 : 0 );

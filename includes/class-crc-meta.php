@@ -14,6 +14,8 @@ final class CRC_Meta {
 
 	private const MAX_MATERIALS = 200;
 	private const MAX_STEPS     = 300;
+	private const MAX_FIELD     = 500;
+	private const MAX_BODY      = 10000;
 
 	public function register(): void {
 		add_action( 'add_meta_boxes', array( $this, 'meta_boxes' ) );
@@ -374,10 +376,10 @@ final class CRC_Meta {
 		if ( ! current_user_can( 'edit_post', $post_id ) ) { return; }
 
 		$craft       = CRC_Crafts::normalise_type( isset( $_POST['crc_craft_type'] ) ? sanitize_key( wp_unslash( (string) $_POST['crc_craft_type'] ) ) : '' );
-		$subject     = isset( $_POST['crc_subject'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['crc_subject'] ) ) : '';
-		$size        = isset( $_POST['crc_size'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['crc_size'] ) ) : '';
+		$subject     = isset( $_POST['crc_subject'] ) ? $this->cap( sanitize_text_field( wp_unslash( (string) $_POST['crc_subject'] ) ), self::MAX_FIELD ) : '';
+		$size        = isset( $_POST['crc_size'] ) ? $this->cap( sanitize_text_field( wp_unslash( (string) $_POST['crc_size'] ) ), self::MAX_FIELD ) : '';
 		$batch_size  = isset( $_POST['crc_batch_size'] ) ? max( 1, absint( wp_unslash( $_POST['crc_batch_size'] ) ) ) : 1;
-		$yield_label = isset( $_POST['crc_yield_label'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['crc_yield_label'] ) ) : '';
+		$yield_label = isset( $_POST['crc_yield_label'] ) ? $this->cap( sanitize_text_field( wp_unslash( (string) $_POST['crc_yield_label'] ) ), self::MAX_FIELD ) : '';
 
 		update_post_meta( $post_id, self::META_CRAFT, $craft );
 		update_post_meta( $post_id, self::META_SUBJECT, $subject );
@@ -475,19 +477,19 @@ final class CRC_Meta {
 				$kind       = sanitize_key( (string) ( $row['kind'] ?? 'material' ) );
 				$library_id = absint( (string) ( $row['library_id'] ?? '' ) );
 				$out        = array(
-					'id'          => sanitize_text_field( (string) ( $row['id'] ?? '' ) ),
+					'id'          => $this->cap( sanitize_text_field( (string) ( $row['id'] ?? '' ) ), 64 ),
 					'library_id'  => $library_id > 0 ? (string) $library_id : '',
 					'kind'        => in_array( $kind, array( 'material', 'equipment' ), true ) ? $kind : 'material',
-					'role'        => sanitize_text_field( (string) ( $row['role'] ?? '' ) ),
-					'area'        => sanitize_text_field( (string) ( $row['area'] ?? '' ) ),
-					'brand'       => sanitize_text_field( (string) ( $row['brand'] ?? '' ) ),
-					'range'       => sanitize_text_field( (string) ( $row['range'] ?? '' ) ),
-					'name'        => sanitize_text_field( (string) ( $row['name'] ?? '' ) ),
-					'spec'        => sanitize_text_field( (string) ( $row['spec'] ?? '' ) ),
-					'code'        => sanitize_text_field( (string) ( $row['code'] ?? '' ) ),
+					'role'        => $this->cap( sanitize_text_field( (string) ( $row['role'] ?? '' ) ), self::MAX_FIELD ),
+					'area'        => $this->cap( sanitize_text_field( (string) ( $row['area'] ?? '' ) ), self::MAX_FIELD ),
+					'brand'       => $this->cap( sanitize_text_field( (string) ( $row['brand'] ?? '' ) ), self::MAX_FIELD ),
+					'range'       => $this->cap( sanitize_text_field( (string) ( $row['range'] ?? '' ) ), self::MAX_FIELD ),
+					'name'        => $this->cap( sanitize_text_field( (string) ( $row['name'] ?? '' ) ), self::MAX_FIELD ),
+					'spec'        => $this->cap( sanitize_text_field( (string) ( $row['spec'] ?? '' ) ), self::MAX_FIELD ),
+					'code'        => $this->cap( sanitize_text_field( (string) ( $row['code'] ?? '' ) ), self::MAX_FIELD ),
 					'hex'         => $this->sanitize_hex_colour( (string) ( $row['hex'] ?? '' ) ),
-					'mix'         => sanitize_text_field( (string) ( $row['mix'] ?? '' ) ),
-					'notes'       => sanitize_text_field( (string) ( $row['notes'] ?? '' ) ),
+					'mix'         => $this->cap( sanitize_text_field( (string) ( $row['mix'] ?? '' ) ), self::MAX_FIELD ),
+					'notes'       => $this->cap( sanitize_text_field( (string) ( $row['notes'] ?? '' ) ), self::MAX_FIELD ),
 					'url'         => $this->sanitize_link( (string) ( $row['url'] ?? '' ) ),
 					'calc_amount' => $this->sanitize_decimal_string( (string) ( $row['calc_amount'] ?? '' ) ),
 					'calc_unit'   => CRC_Crafts::normalise_unit( (string) ( $row['calc_unit'] ?? 'g' ) ),
@@ -515,16 +517,16 @@ final class CRC_Meta {
 				}
 
 				$out = array(
-					'group'          => sanitize_text_field( (string) ( $row['group'] ?? '' ) ),
-					'title'          => sanitize_text_field( (string) ( $row['title'] ?? '' ) ),
-					'body'           => sanitize_textarea_field( (string) ( $row['body'] ?? '' ) ),
+					'group'          => $this->cap( sanitize_text_field( (string) ( $row['group'] ?? '' ) ), self::MAX_FIELD ),
+					'title'          => $this->cap( sanitize_text_field( (string) ( $row['title'] ?? '' ) ), self::MAX_FIELD ),
+					'body'           => $this->cap( sanitize_textarea_field( (string) ( $row['body'] ?? '' ) ), self::MAX_BODY ),
 					'materials_used' => array_values( array_unique( $materials_used ) ),
-					'techniques'     => sanitize_text_field( (string) ( $row['techniques'] ?? '' ) ),
-					'time'           => sanitize_text_field( (string) ( $row['time'] ?? '' ) ),
-					'wait'           => sanitize_text_field( (string) ( $row['wait'] ?? '' ) ),
-					'temp'           => sanitize_text_field( (string) ( $row['temp'] ?? '' ) ),
-					'tools'          => sanitize_text_field( (string) ( $row['tools'] ?? '' ) ),
-					'media_id'       => (string) absint( (string) ( $row['media_id'] ?? '' ) ),
+					'techniques'     => $this->cap( sanitize_text_field( (string) ( $row['techniques'] ?? '' ) ), self::MAX_FIELD ),
+					'time'           => $this->cap( sanitize_text_field( (string) ( $row['time'] ?? '' ) ), self::MAX_FIELD ),
+					'wait'           => $this->cap( sanitize_text_field( (string) ( $row['wait'] ?? '' ) ), self::MAX_FIELD ),
+					'temp'           => $this->cap( sanitize_text_field( (string) ( $row['temp'] ?? '' ) ), self::MAX_FIELD ),
+					'tools'          => $this->cap( sanitize_text_field( (string) ( $row['tools'] ?? '' ) ), self::MAX_FIELD ),
+					'media_id'       => $this->sanitize_media_id( (string) ( $row['media_id'] ?? '' ) ),
 				);
 				if ( '' === trim( $out['title'] . $out['body'] . $out['group'] ) ) { continue; }
 				$clean[] = $out;
@@ -534,10 +536,27 @@ final class CRC_Meta {
 		return $clean;
 	}
 
+	/**
+	 * Trim to a character limit without cutting a multibyte character in half.
+	 */
+	private function cap( string $value, int $max ): string {
+		if ( function_exists( 'mb_substr' ) ) { return (string) mb_substr( $value, 0, $max ); }
+		return substr( $value, 0, $max );
+	}
+
+	/**
+	 * A step image has to be a real attachment. Anything else (a post ID, a page, rubbish) is dropped.
+	 */
+	private function sanitize_media_id( string $raw ): string {
+		$id = absint( $raw );
+		if ( $id <= 0 ) { return ''; }
+		return 'attachment' === get_post_type( $id ) ? (string) $id : '';
+	}
+
 	private function sanitize_hex_colour( string $hex ): string {
 		$hex = trim( $hex );
 		if ( '' === $hex ) { return ''; }
-		return preg_match( '/^#[0-9a-fA-F]{6}$/', $hex ) ? strtolower( $hex ) : '';
+		return preg_match( '/^#[0-9a-fA-F]{6}$/D', $hex ) ? strtolower( $hex ) : '';
 	}
 
 	/**
@@ -553,7 +572,7 @@ final class CRC_Meta {
 		$value = trim( $value );
 		if ( '' === $value ) { return ''; }
 		$value = str_replace( ',', '.', $value );
-		return preg_match( '/^\d+(\.\d+)?$/', $value ) ? $value : '';
+		return preg_match( '/^\d+(\.\d+)?$/D', $value ) ? $value : '';
 	}
 
 	/* ------------------------------------------------------------------- REST */

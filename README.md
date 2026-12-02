@@ -112,6 +112,7 @@ No WordPress needed for the smoke tests: `php tests/run.php` and `node tests/sca
 
 ## Changelog
 
+- **1.3.0** — Hardening pass. Length limits on recipe fields and CSV rows, step images have to be real attachments, public submissions stop when 200 are already waiting for moderation (filter: `crc_max_pending_submissions`), equivalents only link library materials, and the hex and number checks no longer let a trailing newline through. Nothing was exploitable that I could find, but "nothing I could find" isn't a guarantee.
 - **1.2.5** — Unrecognised units now get a warning in the editor, rather than quietly turning into "pcs" and hoping you wouldn't notice.
 - **1.2.4** — CSV import tells you which stock values it couldn't read, rather than quietly shrugging and calling them in stock.
 - **1.2.3** — Uninstall clears the stock mode setting and per-user stock too. It used to leave them lying about.

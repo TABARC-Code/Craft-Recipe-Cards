@@ -111,8 +111,9 @@ final class CRC_Material_Library {
 		if ( ! current_user_can( 'edit_post', $post_id ) ) { return; }
 
 		$code = isset( $_POST['crc_material_code'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['crc_material_code'] ) ) : '';
+		$code = function_exists( 'mb_substr' ) ? (string) mb_substr( $code, 0, 100 ) : substr( $code, 0, 100 );
 		$hex  = isset( $_POST['crc_material_hex'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['crc_material_hex'] ) ) : '';
-		$hex = preg_match( '/^#[0-9a-fA-F]{6}$/', $hex ) ? strtolower( $hex ) : '';
+		$hex = preg_match( '/^#[0-9a-fA-F]{6}$/D', $hex ) ? strtolower( $hex ) : '';
 
 		update_post_meta( $post_id, self::META_CODE, $code );
 		update_post_meta( $post_id, self::META_HEX, $hex );
@@ -130,6 +131,9 @@ final class CRC_Material_Library {
 	private function set_terms_from_csv( int $post_id, string $tax, string $csv ): void {
 		$parts = array_filter( array_map( 'trim', explode( ',', (string) $csv ) ) );
 		$parts = array_map( 'sanitize_text_field', $parts );
+		// Sensible ceilings: a handful of terms, each of a sensible length.
+		$parts = array_map( static function ( $t ) { return function_exists( 'mb_substr' ) ? (string) mb_substr( $t, 0, 100 ) : substr( $t, 0, 100 ); }, $parts );
+		$parts = array_slice( array_values( array_unique( array_filter( $parts ) ) ), 0, 20 );
 		wp_set_object_terms( $post_id, $parts, $tax, false );
 	}
 
@@ -144,7 +148,7 @@ final class CRC_Material_Library {
 			'single' => true, 'type' => 'string', 'show_in_rest' => true, 'auth_callback' => $auth,
 			'sanitize_callback' => static function ( $value ): string {
 				$value = trim( (string) $value );
-				return preg_match( '/^#[0-9a-fA-F]{6}$/', $value ) ? strtolower( $value ) : '';
+				return preg_match( '/^#[0-9a-fA-F]{6}$/D', $value ) ? strtolower( $value ) : '';
 			},
 		) );
 		register_post_meta( self::CPT, CRC_Stock::META, array(
@@ -169,7 +173,7 @@ final class CRC_Material_Library {
 		}
 		if ( 'crc_hex' === $col ) {
 			$hex = (string) get_post_meta( $post_id, self::META_HEX, true );
-			if ( $hex && preg_match( '/^#[0-9a-f]{6}$/', $hex ) ) {
+			if ( $hex && preg_match( '/^#[0-9a-f]{6}$/D', $hex ) ) {
 				echo '<span style="display:inline-block;width:18px;height:18px;border:1px solid #ccc;border-radius:3px;background:' . esc_attr( $hex ) . '"></span>';
 			} else {
 				echo '&ndash;';
@@ -290,10 +294,10 @@ final class CRC_Material_Library {
 		$updated = 0;
 		$unrec   = array();
 		foreach ( $rows as $row ) {
-			$title = sanitize_text_field( $row['title'] );
-			$code  = sanitize_text_field( $row['code'] ?? '' );
+			$title = (string) ( function_exists( 'mb_substr' ) ? mb_substr( sanitize_text_field( $row['title'] ), 0, 200 ) : substr( sanitize_text_field( $row['title'] ), 0, 200 ) );
+			$code  = (string) ( function_exists( 'mb_substr' ) ? mb_substr( sanitize_text_field( $row['code'] ?? '' ), 0, 100 ) : substr( sanitize_text_field( $row['code'] ?? '' ), 0, 100 ) );
 			$hex   = (string) ( $row['hex'] ?? '' );
-			$hex   = preg_match( '/^#[0-9a-fA-F]{6}$/', $hex ) ? strtolower( $hex ) : '';
+			$hex   = preg_match( '/^#[0-9a-fA-F]{6}$/D', $hex ) ? strtolower( $hex ) : '';
 			$brand = sanitize_text_field( $row['brand'] ?? '' );
 			$range = sanitize_text_field( $row['range'] ?? '' );
 
@@ -487,8 +491,11 @@ final class CRC_Material_Library {
 			$map = array_intersect_key( $map, array_flip( $owned ) );
 			update_user_meta( $user_id, CRC_Stock::USER_META, $map );
 		}
-		$term_id = isset( $_POST['crc_preferred_brand_term'] ) ? absint( wp_unslash( $_POST['crc_preferred_brand_term'] ) ) : 0;
-		if ( $term_id > 0 && ! term_exists( $term_id, CRC_Taxonomies::TAX_BRAND ) ) { $term_id = 0; }
-		update_user_meta( $user_id, '_crc_preferred_brand_term', $term_id > 0 ? $term_id : 0 );
+		// Only touch the preferred brand when the field was actually submitted.
+		if ( isset( $_POST['crc_preferred_brand_term'] ) ) {
+			$term_id = absint( wp_unslash( $_POST['crc_preferred_brand_term'] ) );
+			if ( $term_id > 0 && ! term_exists( $term_id, CRC_Taxonomies::TAX_BRAND ) ) { $term_id = 0; }
+			update_user_meta( $user_id, '_crc_preferred_brand_term', $term_id > 0 ? $term_id : 0 );
+		}
 	}
 }

@@ -24,3 +24,4 @@ function esc_url_raw( $url, $protocols = null ) {
 	$allowed = $protocols ?: array( 'http', 'https' );
 	return in_array( strtolower( $p['scheme'] ), $allowed, true ) ? $url : '';
 }
+function get_post_type( $id = null ) { return 42 === (int) $id ? 'attachment' : ( 7 === (int) $id ? 'crc_recipe' : false ); }

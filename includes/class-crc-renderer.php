@@ -48,7 +48,7 @@ final class CRC_Renderer {
 				$lib_id = absint( (string) ( $material['library_id'] ?? '' ) );
 				$hex    = $lib_id > 0 ? strtolower( trim( (string) get_post_meta( $lib_id, '_crc_material_hex', true ) ) ) : '';
 			}
-			if ( preg_match( '/^#[0-9a-f]{6}$/', $hex ) ) { $swatches[] = $hex; }
+			if ( preg_match( '/^#[0-9a-f]{6}$/D', $hex ) ) { $swatches[] = $hex; }
 		}
 
 		$schema  = new CRC_Schema();
@@ -206,6 +206,13 @@ final class CRC_Renderer {
 		$limited    = ! current_user_can( 'manage_options' );
 		if ( $limited && $limit_used >= 5 ) {
 			return new \WP_Error( 'crc_submit_limit', __( 'Too many submissions from this address. Please try again later.', 'craft-recipe-cards' ) );
+		}
+
+		// A global ceiling as well, so a crowd of different addresses can't bury the moderation queue.
+		$max_pending = (int) apply_filters( 'crc_max_pending_submissions', 200 );
+		$pending     = wp_count_posts( CRC_CPT::CPT );
+		if ( $limited && $max_pending > 0 && isset( $pending->pending ) && (int) $pending->pending >= $max_pending ) {
+			return new \WP_Error( 'crc_submit_full', __( 'Submissions are paused while the moderation queue is cleared. Please try again later.', 'craft-recipe-cards' ) );
 		}
 
 		$post_id = wp_insert_post( array(

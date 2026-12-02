@@ -59,8 +59,12 @@ final class CRC_Equivalents {
 				$score = max( 0.0, min( 1.0, $score ) );
 				$notes = isset( $_POST['notes'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['notes'] ) ) : '';
 
+				$notes = function_exists( 'mb_substr' ) ? (string) mb_substr( $notes, 0, 500 ) : substr( $notes, 0, 500 );
+
 				if ( $from <= 0 || $to <= 0 || $from === $to ) {
 					$err = __( 'Pick two different materials.', 'craft-recipe-cards' );
+				} elseif ( CRC_Material_Library::CPT !== get_post_type( $from ) || CRC_Material_Library::CPT !== get_post_type( $to ) ) {
+					$err = __( 'Both items must be materials from the library.', 'craft-recipe-cards' );
 				} elseif ( $this->pair_exists( $from, $to ) ) {
 					$err = __( 'Those two materials are already mapped (mappings work both ways).', 'craft-recipe-cards' );
 				} else {

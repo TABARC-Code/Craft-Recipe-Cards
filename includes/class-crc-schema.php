@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 final class CRC_Schema {
 	public function build_howto_schema( \WP_Post $post, string $subject, string $size, array $materials, array $steps ): array {
 		$name = (string) get_the_title( $post );
-		$desc = has_excerpt( $post ) ? get_the_excerpt( $post ) : wp_strip_all_tags( (string) $post->post_content );
+		$desc = has_excerpt( $post ) ? get_the_excerpt( $post ) : wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) );
 		$desc = trim( (string) $desc );
 
 		$supply = array();
@@ -93,11 +93,12 @@ final class CRC_Schema {
 		$minutes = 0.0;
 		if ( preg_match_all( '/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/i', $text, $matches, PREG_SET_ORDER ) ) {
 			foreach ( $matches as $match ) {
-				$value    = (float) $match[1];
+				// Ceiling per figure so a silly number can't overflow the integer cast below.
+				$value    = min( (float) $match[1], 100000.0 );
 				$minutes += ( 'h' === strtolower( $match[2][0] ) ) ? $value * 60 : $value;
 			}
 		}
-		return (int) round( $minutes );
+		return (int) round( min( $minutes, 10000000.0 ) );
 	}
 
 	private function mb_substr_safe( string $s, int $start, int $len ): string {
