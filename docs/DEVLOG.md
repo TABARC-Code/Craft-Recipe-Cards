@@ -35,3 +35,4 @@
 2026-11-27 — Health check only, all green (97 checks), still just Matt's decisions, docs only.
 2026-11-28 — Health check only, all green (97 checks), nothing to build until Matt decides, docs only.
 2026-11-28 — Health check only, all green (97 checks), still just Matt's decisions, docs only.
+2026-11-28 — Hardening pass 1.3.0: field caps, pending submission ceiling, media and equivalents validation, /D regexes (6e0d15d)
